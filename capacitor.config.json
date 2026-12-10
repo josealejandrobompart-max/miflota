@@ -1,0 +1,7 @@
+{
+  "appId": "ec.transjulio25.miflota",
+  "appName": "MiFlota",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}

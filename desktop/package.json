@@ -1,0 +1,20 @@
+{
+  "name": "miflota-desktop",
+  "productName": "MiFlota",
+  "version": "1.0.0",
+  "description": "MiFlota · TRANSJULIO 25",
+  "author": "BSE",
+  "main": "main.js",
+  "scripts": { "dist:win": "electron-builder --win nsis --publish never", "dist:mac": "electron-builder --mac dmg --publish never" },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "ec.transjulio25.miflota",
+    "productName": "MiFlota",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "www/**/*"],
+    "icon": "icon.png",
+    "win": { "target": "nsis", "artifactName": "MiFlota-${version}-Windows.exe" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "MiFlota" },
+    "mac": { "target": "dmg", "artifactName": "MiFlota-${version}-Mac.dmg", "category": "public.app-category.business" }
+  }
+}
