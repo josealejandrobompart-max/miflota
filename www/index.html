@@ -120,7 +120,7 @@ table.l{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-
 <div id="modal"><div class="card"><h3 id="mt"></h3><div id="mb"></div><div class="bar" id="mf"></div></div></div>
 <meta name="theme-color" content="#164aa6">
 <script src="lib/supabase.js"></script>
-<script>window.MF_CONFIG={"url":"https://dxpshlngjndpxkuekzqz.supabase.co","anon":"sb_publishable_hJCAOvPzZ_HtGWs7hdzR3w_i4_Y_pNP","repo":"josealejandrobompart-max/miflota","version":"1.0.1"};</script>
+<script>window.MF_CONFIG={"url":"https://dxpshlngjndpxkuekzqz.supabase.co","anon":"sb_publishable_hJCAOvPzZ_HtGWs7hdzR3w_i4_Y_pNP","repo":"josealejandrobompart-max/miflota","version":"1.0.2"};</script>
 <script src="shim.js"></script>
 <script>
 {
@@ -375,7 +375,7 @@ function vDesp(){
      <div><div class=card><h3>Resto de la flota hoy</h3>${C.rutas.filter(x=>!sel.includes(x)).map(x=>`<p style="margin:6px 0 4px;font-size:14px;font-weight:600">${esc(x.nombre)}</p><div class=chips>${otros(x.id)}</div>`).join('')}
      <p style="margin:10px 0 4px;font-size:14px;font-weight:600">Reserva</p><div class=chips>${otros('R')}</div><p style="margin:10px 0 4px;font-size:14px;font-weight:600">Descanso</p><div class=chips>${otros('D')}</div></div></div></div>`;
   }
-  return`<div class=bar><h2>Despacho del día</h2><input type=date id=df value="${ds}" style="width:auto"><button class=btn data-a=wad>Texto WhatsApp</button><button class="btn pri" data-a=wam>Mensaje de mañana</button><button class=btn data-a=sicof>Cargar SICOF</button></div>
+  return`<div class=bar><h2>Despacho del día</h2><input type=date id=df value="${ds}" style="width:auto"><button class=btn data-a=wad>Texto WhatsApp</button><button class="btn pri" data-a=wam>Mensaje de mañana</button><button class=btn data-a=sicof>Cargar SICOF</button>${window.mfDesktop&&window.mfDesktop.sicofSync?'<button class=btn data-a=sicsync>Sincronizar SICOF</button>':''}</div>
   <div class=bar><span class=seg><button class="${todas?'on':''}" data-r="*">Todas</button>${C.rutas.map(x=>`<button class="${x.id===UI.dR?'on':''}" data-r="${esc(x.id)}">${esc(x.nombre)}</button>`).join('')}</span>
    <span class=seg><button class="${UI.dV!=='unidad'?'on':''}" data-a=vhora>Por hora</button><button class="${UI.dV==='unidad'?'on':''}" data-a=vuni>Por unidad</button></span></div>
   ${(()=>{const b=C.unidades.filter(u=>(rid(A(ds,u.id))||A(ds,u.id)==='S')&&!habil(u,ds)).sort(byDisco);return b.length?`<div class=warn><b>No despachan por falta de pago (${b.length}):</b> ${b.map(u=>'Disco '+esc(u.disco)).join(', ')}. Registra el pago en <a href="#admin">Administración</a> para habilitarlas.${cerrada(ds)?` <button class="btn sm" data-a=rehacer style="margin-top:6px">Reorganizar hasta el domingo solo con las que pagaron</button>`:''}</div>`:''})()}
@@ -670,7 +670,7 @@ function datosTec(mk){const[y,m]=mk.split('-').map(Number),dias=[],hoy=iso(new D
   const rows=[...C.unidades].sort(byDisco).filter(u=>u.estado==='activa'||dias.some(s=>rid(A(s,u.id)))||G[u.id]).map(u=>{let dt=0,prog=0,pSc=0,real=0,conSc=0,mc=0,mu=0,km=0,kmP=0;
     for(const s of dias){const rr=A(s,u.id);if(!rid(rr))continue;const r=C.rutas.find(z=>z.id===rr);if(!r)continue;dt++;if(s>hoy)continue;
       const p=tu(r,s).T.filter(t=>t.u.id===u.id&&!t.ex).length,sc=scU(s,u),Z=R[r.id]=R[r.id]||{r,prog:0,pSc:0,real:0,dSc:0,km:0,mc:0};prog+=p;kmP+=p*(+r.km||0);Z.prog+=p;
-      if(sc){const v=+sc.vueltas||0;real+=v;conSc++;pSc+=p;Z.pSc+=p;mc+=+sc.minCaidos||0;mu+=scMulta(sc);km+=v*(+r.km||0);Z.real+=v;Z.dSc++;Z.km+=v*(+r.km||0);Z.mc+=+sc.minCaidos||0}else Z.km+=p*(+r.km||0)}
+      if(sc){const v=+sc.vueltas||0,kk=sc.km!=null?+sc.km:v*(+r.km||0);real+=v;conSc++;pSc+=p;Z.pSc+=p;mc+=+sc.minCaidos||0;mu+=scMulta(sc);km+=kk;Z.real+=v;Z.dSc++;Z.km+=kk;Z.mc+=+sc.minCaidos||0}else Z.km+=p*(+r.km||0)}
     const g=G[u.id]||{},gastos=(+g.diesel||0)+(+g.mant||0)+(+g.otros||0),K=conSc?km:kmP;
     return{u,dt,prog,pSc,real,conSc,mc,mu,km:K,kmEst:!conSc,g,gastos,ing:+g.ingresos||0}});
   return{dias,rows,R}}
@@ -964,6 +964,27 @@ function repAdm(){
   return B;
 }
 const cv=c=>c&&typeof c==='object'?c.v:c;
+/* ---------- sincronización directa con SICOF (app de escritorio) ---------- */
+function sicofDesdeApi(rows,kms){const dias={};const s5=t=>String(t||'').slice(0,5);
+  for(const w of rows||[]){const f=String(w.Fecha||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(f))continue;const D=dias[f]=dias[f]||nuevoDia(f);D.fuente='SICOF (sincronizado)';
+    const disco=discoDe(String(w.Vehiculo||'')),placa=(String(w.Vehiculo||'').split(/[–-]\s*/).pop()||'').trim(),cp=(w.ControlPoints||[]).slice().sort((a,b)=>a.Order-b.Order),ruta=w.Ruta||'';
+    if(cp.length&&!D.rutas[ruta]){const p0=hm2m(cp[0].PlannedTime);D.rutas[ruta]={pts:cp.map(c=>c.PointName),offs:cp.map(c=>(hm2m(c.PlannedTime)??p0)-p0)}}
+    const mk=cp.map(c=>({p:s5(c.PlannedTime),r:c.IsMissing||!c.ActualTime?'':s5(c.ActualTime)+':00',d:c.IsMissing||c.ActualTime==null?null:+c.OffsetMinutes}));
+    addVuelta(D,disco,/^[A-Z]{3}\d{3,4}$/.test(placa)?placa:'',{ruta,h:s5(w.HoraSalida),c:+w.Caidas||0,a:+w.Adelantos||0,m:+w.Multas||0,exo:+w.Exo||0,mk,id:w.DespachoId||''})}
+  for(const k of kms||[]){const f=String(k.Fecha||'').slice(0,10),disco=discoDe(String(k.Unidad||''));if(!dias[f]&&SC[f])dias[f]=clone(SC[f]);const D=dias[f];if(!D)continue;const U=D.unidades[disco];if(U)U.km=Math.round((+k.KmTotales||0)*10)/10}
+  return dias}
+async function sicofSincronizar(desde,hasta,silencio){const dk=window.mfDesktop;if(!dk||!dk.sicofSync)return;
+  if(!silencio)modal('Sincronizando con SICOF',`<p id=ssync>Leyendo SICOF del ${esc(desde)} al ${esc(hasta)}… Si te pide iniciar sesión en SICOF, hazlo en la ventana que se abre.</p>`,'<button class=btn data-m=close>Cerrar</button>');
+  try{const r=await dk.sicofSync(desde,hasta);if(!r||!r.ok)throw new Error((r&&r.error)||'SICOF no respondió');
+    const dias=sicofDesdeApi(r.rows,r.kms);let cfgCh=false;
+    for(const D of Object.values(dias))for(const x of Object.values(D.unidades)){const u=C.unidades.find(z=>pad(+z.disco)===x.disco);if(u&&x.placa&&!u.placa){u.placa=x.placa;cfgCh=true}}
+    C.rutas.forEach(rt=>{if(!rt.sicof){const nm=Object.keys(Object.assign({},...Object.values(dias).map(d=>d.rutas))).find(n=>scRutaOk(rt,n));if(nm){rt.sicof=nm;cfgCh=true}}});
+    for(const[f,D]of Object.entries(dias)){SC[f]=D;mark('sc:'+f)}if(cfgCh)mark('config');C.ajustes.sicofSync=hasta;mark('config');
+    const n=Object.keys(dias).length;if(!silencio){const el=$('#ssync');if(el)el.textContent=`Listo: ${n} día(s) de SICOF guardados (${(r.rows||[]).length} despachos).`}render()}
+  catch(e){if(!silencio){const el=$('#ssync');if(el)el.textContent='No se pudo sincronizar: '+e.message}}}
+/* al abrir la app de escritorio, se pone al día sola con los días que falten (hasta 14) */
+setTimeout(()=>{if(!window.mfDesktop||!window.mfDesktop.sicofSync)return;const ay=iso(add(new Date(),-1)),ult=C.ajustes.sicofSync;if(ult&&ult>=ay)return;
+  const desde=ult?iso(add(pd(ult),1)):iso(add(new Date(),-14));sicofSincronizar(desde<iso(add(new Date(),-14))?iso(add(new Date(),-14)):desde,ay,true)},8000);
 /* ---------- informe SICOF: brechas en la jornada y marcas faltantes ---------- */
 const rutaDeSc=nm=>C.rutas.find(r=>scRutaOk(r,nm))||null;
 const mmTxt=m=>m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`:`${m} min`;
@@ -1440,6 +1461,7 @@ document.addEventListener('click',async e=>{
   else if(a==='act1'||a==='act0'){actualizarDesde(a==='act1'?1:0);render()}
   else if(a==='sicof')sicofModal();
   else if(a==='fact')factModal();
+  else if(a==='sicsync'){const h=UI.dF||iso(new Date());sicofSincronizar(iso(add(pd(h),-6)),h)}
   else if(a==='rop'||a==='radm'||a==='rinf'){UR.t=a==='rop'?'op':a==='rinf'?'inf':'adm';render()}
   else if(t.dataset.rp){UR.p=t.dataset.rp;render()}
   else if(a==='rprev'||a==='rnext'){const k=a==='rprev'?-1:1,d=UR.a;UR.a=UR.p==='semana'?add(d,7*k):UR.p==='año'?new Date(d.getFullYear()+k,0,1):new Date(d.getFullYear(),d.getMonth()+k,1);render()}
