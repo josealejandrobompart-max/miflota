@@ -1,0 +1,101 @@
+# Arma MiFlota para Android (APK) y Windows (instalador) y publica la versión.
+# Las actualizaciones llegan como partes miflota.part-NN en la raíz: se desempacan, se guardan y se compila.
+# Solo se publica cuando sube la versión de package.json.
+name: Compilar MiFlota
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: build, cancel-in-progress: false }
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      nueva: ${{ steps.v.outputs.nueva }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Desempacar código nuevo
+        run: |
+          if ls miflota.part-* >/dev/null 2>&1; then
+            cat miflota.part-* > /tmp/p.tgz
+            git rm -q miflota.part-*
+            tar xzf /tmp/p.tgz --strip-components=1 -C .
+            git config user.name "MiFlota"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A && git commit -qm "Código actualizado" && git push
+          fi
+      - id: v
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          echo "version=$VER" >> $GITHUB_OUTPUT
+          if gh release view "v$VER" >/dev/null 2>&1; then echo "nueva=false" >> $GITHUB_OUTPUT; else echo "nueva=true" >> $GITHUB_OUTPUT; fi
+  android:
+    needs: preparar
+    if: needs.preparar.outputs.nueva == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm install
+      - run: node tools/build.js
+      - run: npx cap add android
+      - run: npx capacitor-assets generate --android
+      - run: npx cap sync android
+      - name: APK firmado
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          cd android
+          VER=${{ needs.preparar.outputs.version }}
+          CODE=$(node -p "const v='$VER'.split('.').map(Number);v[0]*10000+v[1]*100+v[2]")
+          sed -i "s/versionCode .*/versionCode $CODE/; s/versionName .*/versionName \"$VER\"/" app/build.gradle
+          ./gradlew assembleRelease --no-daemon -q
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -f 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          echo "$KEYSTORE_B64" | base64 -d > /tmp/miflota.keystore
+          $BT/apksigner sign --ks /tmp/miflota.keystore --ks-key-alias miflota --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --out ../MiFlota-$VER.apk aligned.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: 'MiFlota-*.apk' }
+  windows:
+    needs: preparar
+    if: needs.preparar.outputs.nueva == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/build.js
+      - name: Instalador
+        shell: bash
+        run: |
+          cp -r www desktop/www
+          cd desktop
+          npm pkg set version=${{ needs.preparar.outputs.version }}
+          npm install
+          npx electron-builder --win nsis --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: 'desktop/dist/*.exe' }
+  publicar:
+    needs: [preparar, android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.preparar.outputs.version }}
+          target_commitish: main
+          name: MiFlota ${{ needs.preparar.outputs.version }}
+          files: out/*
+          body: |
+            Teléfono Android: descarga el archivo .apk e instálalo.
+            Computadora Windows: descarga el archivo .exe e instálalo.
