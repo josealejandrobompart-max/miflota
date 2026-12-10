@@ -5,12 +5,15 @@ const { pathToFileURL } = require('url');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 function crear() {
   const w = new BrowserWindow({
-    width: 1280, height: 860, minWidth: 380, title: 'MiFlota', icon: path.join(__dirname, 'icon.png'),
+    width: 1280, height: 860, show: false, backgroundColor: '#0b1220', minWidth: 380, title: 'MiFlota', icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true, webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.js') }
   });
   w.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  w.once('ready-to-show', () => { w.maximize(); w.show(); });
   w.loadURL('app://miflota/index.html');
 }
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
 app.whenReady().then(() => {
   const raiz = path.join(__dirname, 'www');
   protocol.handle('app', req => {

@@ -14,18 +14,18 @@
   /* ---------- estilos de las pantallas propias ---------- */
   const css = document.createElement('style');
   css.textContent = `
-  #mf-login{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#f4f7fc;font-family:Inter,system-ui,sans-serif;padding:20px}
-  #mf-login .bx{width:100%;max-width:360px;background:#fff;border:1px solid #dbe3f0;border-radius:16px;padding:26px;box-shadow:0 8px 30px rgba(15,53,122,.08)}
-  #mf-login h1{margin:0 0 2px;font:700 26px 'Inter Tight',Inter,sans-serif;color:#0f1a2e}
-  #mf-login p{margin:0 0 16px;color:#5a6780;font-size:14px}
+  #mf-login{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:light-dark(#f4f7fc,#0b1220);color:light-dark(#0f1a2e,#e8eef8);font-family:Inter,system-ui,sans-serif;padding:20px}
+  #mf-login .bx{width:100%;max-width:360px;background:light-dark(#fff,#131c2e);border:1px solid light-dark(#dbe3f0,#22304a);border-radius:16px;padding:26px;box-shadow:0 8px 30px rgba(15,53,122,.08)}
+  #mf-login h1{margin:0 0 2px;font:700 26px 'Inter Tight',Inter,sans-serif;color:inherit}
+  #mf-login p{margin:0 0 16px;color:light-dark(#5a6780,#93a3bd);font-size:14px}
   #mf-login label{display:block;font-size:13px;color:#5a6780;margin:10px 0 4px}
-  #mf-login input{width:100%;box-sizing:border-box;min-height:44px;border:1px solid #c8d3e6;border-radius:10px;padding:0 12px;font-size:16px}
+  #mf-login input{width:100%;box-sizing:border-box;min-height:44px;border:1px solid light-dark(#c8d3e6,#2c3c5a);border-radius:10px;padding:0 12px;font-size:16px;background:light-dark(#fff,#0b1220);color:inherit}
   #mf-login button{width:100%;min-height:46px;margin-top:16px;border:0;border-radius:10px;background:#164aa6;color:#fff;font-size:16px;font-weight:600}
-  #mf-login .lnk{background:none;color:#164aa6;min-height:0;margin-top:12px;font-weight:500;font-size:14px}
+  #mf-login .lnk{background:none;color:light-dark(#164aa6,#8fb4ff);min-height:0;margin-top:12px;font-weight:500;font-size:14px}
   #mf-login .err{color:#c0392b;font-size:14px;min-height:20px;margin-top:10px}
   #mf-bar{position:fixed;left:0;right:0;bottom:0;z-index:9000;background:#164aa6;color:#fff;font:500 14px Inter,sans-serif;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   #mf-bar a,#mf-bar button{background:#fff;color:#164aa6;border:0;border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none;font-size:14px}
-  #mf-user{border:1px solid #dbe3f0;background:#fff;color:#164aa6;border-radius:999px;padding:4px 10px;font:600 12px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+  #mf-user{border:1px solid #dbe3f0;background:#fff;color:#164aa6;margin-left:8px;border-radius:999px;padding:4px 10px;font:600 12px Inter,sans-serif;cursor:pointer;white-space:nowrap}
   #mf-panel table{width:100%;border-collapse:collapse;font-size:14px}#mf-panel td,#mf-panel th{padding:6px;border-bottom:1px solid #e5eaf3;text-align:left}
   #mf-panel select,#mf-panel input{min-height:36px}`;
   document.head.appendChild(css);

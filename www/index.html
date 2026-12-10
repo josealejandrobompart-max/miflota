@@ -30,7 +30,10 @@ footer{padding:18px max(4vw,16px) 28px;color:var(--mut);font-size:13px;display:f
 nav{display:flex;gap:4px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
 nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;font-size:15px;opacity:.75}
 nav a.on{background:var(--bg);color:var(--ink);opacity:1}
-main{padding:20px max(4vw,16px) 48px}
+main{padding:20px max(4vw,16px) 48px;max-width:1680px;margin:0 auto;box-sizing:border-box}
+.top>*{max-width:1600px;margin-left:auto;margin-right:auto}
+@media(min-width:1280px){.dwide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}.dwide>div>.rgrid{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1600px){.dwide{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.dwide>div>.rgrid{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .bar h2{font-size:22px;margin-right:auto}
 .btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:15px;white-space:nowrap}
@@ -39,7 +42,7 @@ main{padding:20px max(4vw,16px) 48px}
 .seg{display:inline-flex;max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:none;min-height:42px;padding:0 14px;cursor:pointer;font-weight:600}.seg button.on{background:var(--g);color:#fff}
 :focus-visible{outline:3px solid #7fd8b8;outline-offset:2px}
 input,select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 10px;font-size:16px;width:100%}
-.scroll{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:72vh}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:72vh;width:fit-content;max-width:100%}
 table.g{border-collapse:separate;border-spacing:0;font-size:13px}
 .g th,.g td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;padding:0;height:34px;min-width:44px}
 .g thead th{position:sticky;top:0;background:var(--soft);z-index:2;font-weight:500;color:var(--mut);padding:4px 2px;line-height:1.1}
@@ -81,7 +84,7 @@ select.mini{min-height:34px;width:auto;font-size:14px;padding:0 6px}.rts{display
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.kv div{background:var(--soft);border-radius:10px;padding:10px}.kv b{display:block;font:700 22px "Inter Tight"}.kv span{font-size:13px;color:var(--mut)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:4px 10px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:600}
 table.l{width:100%;border-collapse:collapse;font-size:15px}.l th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:6px}.l td{padding:5px 6px;border-top:1px solid var(--line)}
-.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
 .hgrid{display:grid;grid-template-columns:minmax(90px,1fr) repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end}
 .f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.f label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .f label.w{grid-column:1/-1}input[type=color]{padding:2px;height:40px}
@@ -109,7 +112,7 @@ table.l{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-
 <header class="top">
   <div style="display:flex;align-items:center;gap:12px"><svg class=logo viewBox="0 0 48 48" aria-hidden="true"><rect x="1.5" y="1.5" width="45" height="45" rx="13" fill="#fff"/><path d="M12 34V15l12 13 12-13v19" fill="none" stroke="#164aa6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="34" r="3" fill="#164aa6"/><circle cx="36" cy="34" r="3" fill="#164aa6"/></svg><h1>MiFlota</h1></div><span class=bse>Creado por BSE</span>
   <div class="sub"><span>Operación y administración · TRANSJULIO 25 · General Villamil Playas</span><span class="st" id="st">Cargando…</span><button class="btn sm" id="inst" hidden style="color:var(--ink)">Instalar como app</button></div>
-  <nav id="nav"><a href="#plan">Plan de trabajo</a><a href="#despacho">Despacho del día</a><a href="#unidades">Unidades</a><a href="#rutas">Rutas y ajustes</a><a href="#admin">Administración</a><a href="#reportes">Reportes</a><a href="#tecnico">Técnico</a></nav>
+  <nav id="nav"><a href="#plan">Plan de trabajo</a><a href="#despacho">Despacho del día</a><a href="#unidades">Unidades</a><a href="#rutas">Rutas y ajustes</a><a href="#admin">Administración</a><a href="#reportes">Informes y reportes</a><a href="#tecnico">Técnico</a></nav>
 </header>
 <main id="main"></main>
 <footer>MiFlota · TRANSJULIO 25 · Creado por BSE</footer>
@@ -117,7 +120,7 @@ table.l{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-
 <div id="modal"><div class="card"><h3 id="mt"></h3><div id="mb"></div><div class="bar" id="mf"></div></div></div>
 <meta name="theme-color" content="#164aa6">
 <script src="lib/supabase.js"></script>
-<script>window.MF_CONFIG={"url":"https://dxpshlngjndpxkuekzqz.supabase.co","anon":"sb_publishable_hJCAOvPzZ_HtGWs7hdzR3w_i4_Y_pNP","repo":"josealejandrobompart-max/miflota","version":"1.0.0"};</script>
+<script>window.MF_CONFIG={"url":"https://dxpshlngjndpxkuekzqz.supabase.co","anon":"sb_publishable_hJCAOvPzZ_HtGWs7hdzR3w_i4_Y_pNP","repo":"josealejandrobompart-max/miflota","version":"1.0.1"};</script>
 <script src="shim.js"></script>
 <script>
 {
@@ -378,12 +381,14 @@ function vDesp(){
   ${(()=>{const b=C.unidades.filter(u=>(rid(A(ds,u.id))||A(ds,u.id)==='S')&&!habil(u,ds)).sort(byDisco);return b.length?`<div class=warn><b>No despachan por falta de pago (${b.length}):</b> ${b.map(u=>'Disco '+esc(u.disco)).join(', ')}. Registra el pago en <a href="#admin">Administración</a> para habilitarlas.${cerrada(ds)?` <button class="btn sm" data-a=rehacer style="margin-top:6px">Reorganizar hasta el domingo solo con las que pagaron</button>`:''}</div>`:''})()}
   ${X.map(([r,x])=>aviso(r,x)).join('')}
   ${scTarjeta(ds)}
+  <div class=dwide><div>
   ${horarioDia(sel,ds)}
   ${primerasCard(sel,ds)}
   ${X.map(([r,x])=>asesor(r,x,ds)).join('')}
   ${X.map(([r,x])=>tarjetaMarcada(r,x,ds)).join('')}
+  </div><div>
   <div class=kv><div><b>${nU}</b><span>Unidades en ruta</span></div><div><b>${T.length}</b><span>Salidas programadas</span></div><div><b>${nD}</b><span>Cumplidas</span></div><div><b>${T.length-nD}</b><span>Pendientes</span></div>${(()=>{const z=scResumen(ds,X.flatMap(([,x])=>x.us));return z.k?`<div><b>${z.v}</b><span>Vueltas reales SICOF (${z.k} unidades)</span></div><div><b style="${z.m?'color:var(--coral)':''}">${z.m}</b><span>Minutos caídos · multa ${money(z.mu)}</span></div>`:''})()}</div>
-  ${cuerpo}`;
+  ${cuerpo}</div></div>`;
 }
 const DIASL=['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO'];
 const lineaTxt=r=>{const n=(/(\d+)/.exec(r.nombre||'')||[])[1];return n?`LÍNEA ${n}`:String(r.nombre||'').toUpperCase()};
@@ -959,15 +964,58 @@ function repAdm(){
   return B;
 }
 const cv=c=>c&&typeof c==='object'?c.v:c;
+/* ---------- informe SICOF: brechas en la jornada y marcas faltantes ---------- */
+const rutaDeSc=nm=>C.rutas.find(r=>scRutaOk(r,nm))||null;
+const mmTxt=m=>m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`:`${m} min`;
+function repInf(){
+  const ds=perDates().map(iso).filter(d=>SC[d]),B=[];
+  B.push({t:'h1',x:'Informe SICOF · TRANSJULIO 25'},{t:'p',x:`Periodo: ${perLabel()} · ${ds.length} día(s) con datos de SICOF · Generado el ${hoyTxt()}`});
+  if(!ds.length){B.push({t:'p',x:'No hay reportes de SICOF cargados en este periodo. Cárgalos en Despacho del día (Cargar SICOF) o con la sincronización diaria.'});return B}
+  /* brechas */
+  const br=[];
+  for(const d of ds){const D=SC[d];
+    for(const U of Object.values(D.unidades||{})){
+      const porRuta={};(U.det||[]).forEach(v=>{(porRuta[v.ruta]=porRuta[v.ruta]||[]).push(v)});
+      for(const[nm,vs]of Object.entries(porRuta)){const r=rutaDeSc(nm);if(!r)continue;const V=+r.vuelta||ptsTot(r)||80,lim=Math.max(Math.round(V*1.6),V+30);
+        const hs=vs.map(v=>hm2m(v.h)).filter(x=>x!=null).sort((a,b)=>a-b);if(!hs.length)continue;
+        for(let i=1;i<hs.length;i++){const g=hs[i]-hs[i-1];if(g>=lim)br.push({d,r,disco:U.disco,tipo:'pausa',de:hs[i-1]+V,a:hs[i],min:hs[i]-(hs[i-1]+V)})}
+        const fin=toMin(r.fin||'18:00'),ult=hs[hs.length-1];if(fin-ult>=V*1.5)br.push({d,r,disco:U.disco,tipo:'temprano',de:ult+V,a:fin,min:fin-ult-V});
+        const ini=toMin(r.inicio||'06:00');if(hs[0]-ini>=V*1.5)br.push({d,r,disco:U.disco,tipo:'tarde',de:ini,a:hs[0],min:hs[0]-ini})}}
+    /* en el plan pero sin vueltas en SICOF */
+    C.unidades.forEach(u=>{const rr=A(d,u.id);if(rid(rr)&&habil(u,d)&&!scU(d,u)){const r=C.rutas.find(z=>z.id===rr);br.push({d,r,disco:pad(+u.disco),tipo:'ausente',min:0})}})}
+  B.push({t:'h2',x:'Brechas en la jornada'},{t:'p',x:'Momentos en que una unidad dejó de dar vueltas: se dañó, se retiró antes, empezó tarde o no salió. En esos lapsos la unidad siguiente cubre con el doble del intervalo; no es amontonamiento.'});
+  if(!br.length)B.push({t:'p',x:'Sin brechas en el periodo.'});
+  else{br.sort((a,b)=>a.d.localeCompare(b.d)||(a.de||0)-(b.de||0));
+    br.forEach(b=>{const f=b.d.slice(8)+'/'+b.d.slice(5,7),rn=b.r?b.r.nombre:'';
+      B.push({t:'li',x:b.tipo==='ausente'?`${f} · ${rn} · Disco ${b.disco}: estaba en el plan y no registró vueltas en SICOF.`:
+        b.tipo==='pausa'?`${f} · ${rn} · Disco ${b.disco}: sin vueltas de ${toHM(b.de)} a ${toHM(b.a)} (${mmTxt(b.min)} sin cubrir).`:
+        b.tipo==='temprano'?`${f} · ${rn} · Disco ${b.disco}: terminó temprano, sin vueltas desde ${toHM(b.de)} (la ruta sigue hasta ${toHM(b.a)}; ${mmTxt(b.min)}).`:
+        `${f} · ${rn} · Disco ${b.disco}: empezó tarde, primera vuelta a las ${toHM(b.a)} (${mmTxt(b.min)} después del inicio).`})});
+    const por={};br.forEach(b=>{const k=b.disco;por[k]=por[k]||{n:0,m:0,aus:0};por[k].n++;por[k].m+=b.min;if(b.tipo==='ausente')por[k].aus++});
+    B.push({t:'p',x:'Resumen por unidad'},{h:['Disco','Brechas','Tiempo sin cubrir','Días ausente'],r:Object.entries(por).sort((a,b)=>b[1].m-a[1].m).map(([k,v])=>[k,v.n,mmTxt(v.m),v.aus])})}
+  /* marcas faltantes */
+  B.push({t:'h2',x:'Marcas faltantes por punto y unidad'},{t:'p',x:'Porcentaje de pasadas sin marca. Si un punto falla en casi todas las unidades, revisa la geocerca de ese punto en SICOF; si falla una sola unidad en varios puntos, revisa el GPS de esa unidad.'});
+  const M={};
+  for(const d of ds){const D=SC[d];for(const U of Object.values(D.unidades||{}))for(const v of U.det||[]){const pts=(D.rutas[v.ruta]||{}).pts||[];const K=M[v.ruta]=M[v.ruta]||{pts:[],u:{}};
+    (v.mk||[]).forEach((m,i)=>{const pn=pts[i]||('Punto '+(i+1));if(!K.pts[i])K.pts[i]=pn;const c=(K.u[U.disco]=K.u[U.disco]||{})[i]=(K.u[U.disco]||{})[i]||{t:0,f:0};c.t++;if(!m.r)c.f++})}}
+  const col=p=>p>=50?{bg:'#ffd6cf',fg:'#7a2416',b:1}:p>=20?{bg:'#fff1c9',fg:'#7a5b00'}:p>0?{bg:'#eef6ff'}:{};
+  for(const[nm,K]of Object.entries(M)){if(!Object.keys(K.u).length)continue;const np=K.pts.length,us=Object.keys(K.u).sort();
+    const rows=us.map(dc=>[dc,...[...Array(np)].map((_,i)=>{const c=K.u[dc][i];if(!c||!c.t)return'';const p=Math.round(c.f/c.t*100);return Object.assign({v:p+'%'},col(p))})]);
+    const tot=[...Array(np)].map((_,i)=>{let t=0,f=0;us.forEach(dc=>{const c=K.u[dc][i];if(c){t+=c.t;f+=c.f}});return{t,f,p:t?Math.round(f/t*100):0}});
+    rows.push([{v:'Todas',b:1},...tot.map(x=>Object.assign({v:x.p+'%',b:1},col(x.p)))]);
+    B.push({t:'p',x:nm},{grid:1,h:['Disco',...K.pts.map(x=>String(x||'').slice(0,14))],r:rows});
+    tot.forEach((x,i)=>{const malas=us.filter(dc=>{const c=K.u[dc][i];return c&&c.t&&c.f/c.t>=.3}).length;if(x.t&&malas>=Math.max(2,us.length*.5))B.push({t:'li',x:`${nm} · ${K.pts[i]}: falla en ${malas} de ${us.length} unidades (${x.p}%). Probable geocerca de SICOF mal ubicada o muy pequeña.`})});
+    us.forEach(dc=>{let t=0,f=0;Object.values(K.u[dc]).forEach(c=>{t+=c.t;f+=c.f});const pr=tot.reduce((a,x)=>a+x.f,0)/Math.max(1,tot.reduce((a,x)=>a+x.t,0));if(t>=10&&f/t>=Math.max(.3,pr*2))B.push({t:'li',x:`${nm} · Disco ${dc}: le faltan ${Math.round(f/t*100)}% de sus marcas (promedio ${Math.round(pr*100)}%). Revisa el GPS de esta unidad.`})})}
+  return B}
 function blocksHTML(B){return B.map(b=>b.t==='h1'?`<h2 style="font-size:28px;margin:0 0 6px">${esc(b.x)}</h2>`:b.t==='h2'?`<h3 style="margin:22px 0 8px;font-size:19px">${esc(b.x)}</h3>`:b.t==='li'?`<p style="margin:4px 0;padding-left:14px;text-indent:-12px">• ${esc(b.x)}</p>`:b.t==='p'?`<p style="margin:4px 0;color:var(--mut);font-size:14px">${esc(b.x)}</p>`:
   b.grid?`<div class=scroll style="max-height:none"><table class="g yr rg"><thead><tr>${b.h.map((h,i)=>`<th class="${i?'':'u'}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.r.map(r=>`<tr>${r.map((c,i)=>{const o=c&&typeof c==='object'?c:{v:c};return i?`<td style="${o.bg?`background:${esc(o.bg)};`:''}${o.fg?`color:${esc(o.fg)};`:''}${o.b?'font-weight:700':''}">${esc(o.v??'')}</td>`:`<th class=u style="font-size:12px">${esc(o.v??'')}</th>`}).join('')}</tr>`).join('')}</tbody></table></div>`:
   `<div class=scroll style="max-height:none"><table class="l stack" style="font-size:14px"><thead><tr>${b.h.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.r.map(r=>`<tr>${r.map(c=>`<td>${esc(cv(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')}
 function vRep(){
-  const B=UR.t==='op'?repOp():repAdm();
-  return`<div class=bar><h2>Reportes</h2><span class=seg><button class="${UR.t==='op'?'on':''}" data-a=rop>Operativo</button><button class="${UR.t==='adm'?'on':''}" data-a=radm>Administrativo</button></span></div>
+  const B=UR.t==='op'?repOp():UR.t==='inf'?repInf():repAdm();
+  return`<div class=bar><h2>Informes y reportes</h2><span class=seg><button class="${UR.t==='op'?'on':''}" data-a=rop>Operativo</button><button class="${UR.t==='adm'?'on':''}" data-a=radm>Administrativo</button><button class="${UR.t==='inf'?'on':''}" data-a=rinf>Informe SICOF</button></span></div>
   <div class=bar><span class=seg>${[['semana','Semana'],['mes','Mes'],['año','Año']].map(([k,l])=>`<button class="${UR.p===k?'on':''}" data-rp=${k}>${l}</button>`).join('')}</span><button class="btn sm" data-a=rprev aria-label="Anterior">‹</button><button class="btn sm" data-a=rhoy>Actual</button><button class="btn sm" data-a=rnext aria-label="Siguiente">›</button>
    <button class="btn pri" data-a=rword>Descargar Word</button><button class=btn data-a=rtxt>Copiar texto</button></div>
-  <div class=card style="max-width:1000px">${blocksHTML(B)}</div>
+  <div class=card style="max-width:1400px">${blocksHTML(B)}</div>
   <div class=card style="max-width:1000px;margin-top:16px"><h3>Respaldo de datos</h3><p style="margin:0 0 10px;font-size:14px;color:var(--mut)">Descarga todo (unidades, rutas, grupos, planes, pagos y SICOF) en un archivo. Sirve para guardar una copia o pasar los datos a la app del teléfono y la computadora. Las fotos de comprobantes y documentos no van en el archivo.</p>
    <div class=bar style="margin:0"><button class="btn pri" data-a=bkexp>Descargar respaldo</button><label class=btn style="cursor:pointer">Restaurar respaldo<input type=file accept=".json,application/json" id=bkimp hidden></label></div></div>`;
 }
@@ -975,7 +1023,7 @@ function blocksText(B){return B.map(b=>b.t==='table'?[b.h.join(' | '),...b.r.map
 let DX=null;
 function loadDocx(){return DX||(DX=new Promise((res,rej)=>{const s=document.createElement('script');s.src='lib/docx.umd.js';s.onload=()=>res(window.docx);s.onerror=()=>{DX=null;rej(new Error('carga'))};document.head.appendChild(s)}))}
 async function wordRep(){
-  const B=UR.t==='op'?repOp():repAdm();let D;try{D=await loadDocx()}catch(e){modal('No se pudo preparar el Word','<p>Revisa la conexión e intenta de nuevo.</p>','<button class=btn data-m=close>Cerrar</button>');return}
+  const B=UR.t==='op'?repOp():UR.t==='inf'?repInf():repAdm();let D;try{D=await loadDocx()}catch(e){modal('No se pudo preparar el Word','<p>Revisa la conexión e intenta de nuevo.</p>','<button class=btn data-m=close>Cerrar</button>');return}
   const{Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,ShadingType,PageOrientation}=D,ch=[];
   const run=(x,o={})=>new TextRun(Object.assign({text:String(x??''),font:'Calibri',size:20},o));
   for(const b of B){
@@ -987,7 +1035,7 @@ async function wordRep(){
       ch.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({tableHeader:true,children:b.h.map(h=>cell(h,true))}),...b.r.map(r=>new TableRow({children:r.map(c=>cell(c,false))}))]}));ch.push(new Paragraph({children:[]}))}}
   const doc=new Document({sections:[{properties:{page:{size:{orientation:PageOrientation.LANDSCAPE},margin:{top:900,bottom:900,left:900,right:900}}},children:ch}]});
   const blob=await Packer.toBlob(doc);const f=perDates()[0];
-  await bajar(`reporte-${UR.t==='op'?'operativo':'administrativo'}-${UR.p}-${iso(f)}.docx`,blob);
+  await bajar(`${UR.t==='inf'?'informe-sicof':'reporte-'+(UR.t==='op'?'operativo':'administrativo')}-${UR.p}-${iso(f)}.docx`,blob);
 }
 
 /* ---------- SICOF ---------- */
@@ -1392,12 +1440,12 @@ document.addEventListener('click',async e=>{
   else if(a==='act1'||a==='act0'){actualizarDesde(a==='act1'?1:0);render()}
   else if(a==='sicof')sicofModal();
   else if(a==='fact')factModal();
-  else if(a==='rop'||a==='radm'){UR.t=a==='rop'?'op':'adm';render()}
+  else if(a==='rop'||a==='radm'||a==='rinf'){UR.t=a==='rop'?'op':a==='rinf'?'inf':'adm';render()}
   else if(t.dataset.rp){UR.p=t.dataset.rp;render()}
   else if(a==='rprev'||a==='rnext'){const k=a==='rprev'?-1:1,d=UR.a;UR.a=UR.p==='semana'?add(d,7*k):UR.p==='año'?new Date(d.getFullYear()+k,0,1):new Date(d.getFullYear(),d.getMonth()+k,1);render()}
   else if(a==='rhoy'){UR.a=new Date();render()}
   else if(a==='rword')wordRep();
-  else if(a==='rtxt')showText('Reporte en texto',blocksText(UR.t==='op'?repOp():repAdm()));
+  else if(a==='rtxt')showText('Reporte en texto',blocksText(UR.t==='op'?repOp():UR.t==='inf'?repInf():repAdm()));
   else if(a==='excD'||a==='excR'){C.ajustes.exceso=a==='excR'?'R':'D';mark('config');render()}
   else if(a==='gadd'){const L=patOK().length||1;C.grupos.push({id:nid(),nombre:'Grupo '+String.fromCharCode(65+C.grupos.length),unidades:[],pos:C.grupos.length%L,fecha:iso(new Date())});mark('config');render()}
   else if(a==='gauto'){const k=Math.max(1,+$('#gtam').value||5),L=patOK().length||1,us=C.unidades.filter(u=>u.estado==='activa'&&!fixed(u)).sort(byDisco),G=[];
