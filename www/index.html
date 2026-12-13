@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <title>MiFlota</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22 aria-hidden=%22true%22%3E%3Crect x=%221.5%22 y=%221.5%22 width=%2245%22 height=%2245%22 rx=%2213%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 34V15l12 13 12-13v19%22 fill=%22none%22 stroke=%22%23164aa6%22 stroke-width=%224%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2212%22 cy=%2234%22 r=%223%22 fill=%22%23164aa6%22/%3E%3Ccircle cx=%2236%22 cy=%2234%22 r=%223%22 fill=%22%23164aa6%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -120,7 +120,7 @@ table.l{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-
 <div id="modal"><div class="card"><h3 id="mt"></h3><div id="mb"></div><div class="bar" id="mf"></div></div></div>
 <meta name="theme-color" content="#164aa6">
 <script src="lib/supabase.js"></script>
-<script>window.MF_CONFIG={"url":"https://dxpshlngjndpxkuekzqz.supabase.co","anon":"sb_publishable_hJCAOvPzZ_HtGWs7hdzR3w_i4_Y_pNP","repo":"josealejandrobompart-max/miflota","version":"1.0.2"};</script>
+<script>window.MF_CONFIG={"url":"https://dxpshlngjndpxkuekzqz.supabase.co","anon":"sb_publishable_hJCAOvPzZ_HtGWs7hdzR3w_i4_Y_pNP","repo":"josealejandrobompart-max/miflota","version":"1.0.3"};</script>
 <script src="shim.js"></script>
 <script>
 {
@@ -344,10 +344,12 @@ function turnos(r0,ds){
   const us=C.unidades.filter(u=>A(ds,u.id)===r.id&&habil(u,ds)).sort(byDisco),n=us.length,dn=dnum(pd(ds));
   const ord=ordenPuestos(r0,ds,us)||us.map((_,i)=>us[(i+dn)%n]),a=toMin(r.inicio),b=toMin(r.fin),f0=Math.max(1,+r.frec||10),v=+r.vuelta||0,man=(ovDe(ds,r0.id)||{}).frec!=null,T=[];
   /* frecuencia automática: si con las unidades del día no alcanza para la vuelta, se amplía sola (salvo que ese día se haya puesto a mano) */
-  const auto=r0.frecAuto!==false&&!man&&v&&n&&n*f0<v,f=auto?Math.ceil(v/n):f0;if(auto)r.frec=f;
-  if(n)for(let t=a,i=0;t<=b&&i<400;t+=f,i++)T.push({i,m:t,h:toHM(t),u:ord[i%n],r:r0});
+  const tr=(Array.isArray(r.tramos)?r.tramos:[]).filter(z=>z&&z.hasta&&+z.frec>0).map(z=>({h:toMin(z.hasta),f:+z.frec})).sort((p,q)=>p.h-q.h);
+  const auto=!tr.length&&r0.frecAuto!==false&&!man&&v&&n&&n*f0<v,f=auto?Math.ceil(v/n):f0;if(auto)r.frec=f;
+  const fEn=t=>{for(const z of tr)if(t<z.h)return z.f;return f};
+  if(n)for(let t=a,i=0;t<=b&&i<400;t+=fEn(t),i++)T.push({i,m:t,h:toHM(t),u:ord[i%n],r:r0});
   (Array.isArray(r0.extras)?r0.extras:[]).forEach((e,k)=>{const u=n?ord[(+e.puesto||n)>n?n-1:(+e.puesto||n)-1]:null;if(u&&e.hora)T.push({i:1000+k,m:toMin(e.hora),h:toHM(toMin(e.hora)),u,r:r0,ex:e})});
-  return{us,ord,T,f,f0,auto,n,c:r};
+  return{us,ord,T,f,f0,auto,n,c:r,tr,fEn};
 }
 const isDone=(ds,rid_,i)=>(P[mkey(ds)]?.hechos?.[ds]?.[rid_]||[]).includes(i);
 function aviso(r,x){const v=+r.vuelta||0,ciclo=x.n*x.f;
@@ -369,13 +371,12 @@ function vDesp(){
       <p style="margin:0 0 10px;font-size:13px;color:var(--mut)">${esc(u.propietario||'')}${u.propietario?' · ':''}${T.length} salidas · primera ${T[0]?.h||'—'} · última ${T[T.length-1]?.h||'—'}${(()=>{const x=scU(ds,u);return x?`<br><b style="color:var(--g)">SICOF: ${x.vueltas} vueltas</b>${x.minCaidos?` · <b style="color:var(--coral)">${x.minCaidos} min caídos · ${money(scMulta(x))}</b>`:''}`:''})()}</p>
       <div class=chips>${T.map(t=>{const ok=isDone(ds,r.id,t.i);return`<label class=chip style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;${ok?'opacity:.5;text-decoration:line-through':''}"><input type=checkbox data-t="${t.i}" data-rr="${esc(r.id)}" ${ok?'checked':''} style="width:16px;height:16px;min-height:0;accent-color:var(--g)">${t.h}</label>`}).join('')}</div>${waBtns(u,r,T,ds)}</div>`).join('')||'<p>No hay unidades en ruta este día.</p>'}</div>`;
   }else{
-    const porRuta=X.filter(([,x])=>x.n).map(([r,x])=>`<div class=card><h3>${chipR(r)} Salidas · ${esc(r.nombre)}</h3><p style="margin:-4px 0 10px;font-size:13px;color:var(--mut)">${esc(x.c.inicio)}–${esc(x.c.fin)} · cada ${x.f} min · ${x.n} unidades · ${x.T.length} salidas</p><ul class=turns>${x.T.slice().sort((p,q)=>p.m-q.m).map(li).join('')}</ul></div>`).join('');
     const otros=g=>C.unidades.filter(u=>A(ds,u.id)===g).sort(byDisco).map(u=>`<span class=chip>${esc(u.disco)}</span>`).join('')||'<span style="color:var(--mut)">—</span>';
-    cuerpo=`<div class=rgrid>${porRuta||'<div class=card><p style="margin:0">No hay unidades en ruta este día.</p></div>'}
+    cuerpo=`${X.map(([r,x])=>tarjetaMarcada(r,x,ds)).join('')||'<div class=card><p style="margin:0">No hay unidades en ruta este día.</p></div>'}
      <div><div class=card><h3>Resto de la flota hoy</h3>${C.rutas.filter(x=>!sel.includes(x)).map(x=>`<p style="margin:6px 0 4px;font-size:14px;font-weight:600">${esc(x.nombre)}</p><div class=chips>${otros(x.id)}</div>`).join('')}
-     <p style="margin:10px 0 4px;font-size:14px;font-weight:600">Reserva</p><div class=chips>${otros('R')}</div><p style="margin:10px 0 4px;font-size:14px;font-weight:600">Descanso</p><div class=chips>${otros('D')}</div></div></div></div>`;
+     <p style="margin:10px 0 4px;font-size:14px;font-weight:600">Reserva</p><div class=chips>${otros('R')}</div><p style="margin:10px 0 4px;font-size:14px;font-weight:600">Descanso</p><div class=chips>${otros('D')}</div></div></div>`;
   }
-  return`<div class=bar><h2>Despacho del día</h2><input type=date id=df value="${ds}" style="width:auto"><button class=btn data-a=wad>Texto WhatsApp</button><button class="btn pri" data-a=wam>Mensaje de mañana</button><button class=btn data-a=sicof>Cargar SICOF</button>${window.mfDesktop&&window.mfDesktop.sicofSync?'<button class=btn data-a=sicsync>Sincronizar SICOF</button>':''}</div>
+  return`<div class=bar><h2>Despacho del día</h2><input type=date id=df value="${ds}" style="width:auto"><button class=btn data-a=wad>Copiar 1er despacho</button><button class="btn pri" data-a=wam>1er despacho ${(()=>{const m=add(new Date(),1);return DIASL[m.getDay()].slice(0,3).toLowerCase()+' '+pad(m.getDate())+'/'+pad(m.getMonth()+1)})()}</button><button class=btn data-a=sicof>Cargar SICOF</button>${window.mfDesktop&&window.mfDesktop.sicofSync?'<button class=btn data-a=sicsync>Sincronizar SICOF</button>':''}</div>
   <div class=bar><span class=seg><button class="${todas?'on':''}" data-r="*">Todas</button>${C.rutas.map(x=>`<button class="${x.id===UI.dR?'on':''}" data-r="${esc(x.id)}">${esc(x.nombre)}</button>`).join('')}</span>
    <span class=seg><button class="${UI.dV!=='unidad'?'on':''}" data-a=vhora>Por hora</button><button class="${UI.dV==='unidad'?'on':''}" data-a=vuni>Por unidad</button></span></div>
   ${(()=>{const b=C.unidades.filter(u=>(rid(A(ds,u.id))||A(ds,u.id)==='S')&&!habil(u,ds)).sort(byDisco);return b.length?`<div class=warn><b>No despachan por falta de pago (${b.length}):</b> ${b.map(u=>'Disco '+esc(u.disco)).join(', ')}. Registra el pago en <a href="#admin">Administración</a> para habilitarlas.${cerrada(ds)?` <button class="btn sm" data-a=rehacer style="margin-top:6px">Reorganizar hasta el domingo solo con las que pagaron</button>`:''}</div>`:''})()}
@@ -385,9 +386,9 @@ function vDesp(){
   ${horarioDia(sel,ds)}
   ${primerasCard(sel,ds)}
   ${X.map(([r,x])=>asesor(r,x,ds)).join('')}
-  ${X.map(([r,x])=>tarjetaMarcada(r,x,ds)).join('')}
+  ${sugerencias(X,ds)}
   </div><div>
-  <div class=kv><div><b>${nU}</b><span>Unidades en ruta</span></div><div><b>${T.length}</b><span>Salidas programadas</span></div><div><b>${nD}</b><span>Cumplidas</span></div><div><b>${T.length-nD}</b><span>Pendientes</span></div>${(()=>{const z=scResumen(ds,X.flatMap(([,x])=>x.us));return z.k?`<div><b>${z.v}</b><span>Vueltas reales SICOF (${z.k} unidades)</span></div><div><b style="${z.m?'color:var(--coral)':''}">${z.m}</b><span>Minutos caídos · multa ${money(z.mu)}</span></div>`:''})()}</div>
+  <div class=kv><div><b>${nU}</b><span>Unidades en ruta</span></div><div><b>${T.length}</b><span>Salidas programadas</span></div>${(()=>{const z=scResumen(ds,X.flatMap(([,x])=>x.us));return z.k?`<div><b>${z.v}</b><span>Vueltas reales SICOF (${z.k} unidades)</span></div><div><b style="${z.m?'color:var(--coral)':''}">${z.m}</b><span>Minutos caídos · multa ${money(z.mu)}</span></div>`:''})()}</div>
   ${cuerpo}</div></div>`;
 }
 const DIASL=['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO'];
@@ -401,9 +402,9 @@ function textoDia(){
     t+=`\n*${lineaTxt(r)}*\n`;
     if(UI.dV==='unidad')t+=x.ord.map(u=>`${u.disco}   ${x.T.filter(q=>q.u===u).map(q=>hCorta(q.h)).join(', ')}`).join('\n')+'\n';
     else{const exs=x.T.filter(q=>q.ex),U=s=>String(s||'').toUpperCase();
-      t+=primeras(r,ds).filter(p=>p.us.length).map(p=>p.us.map((z,i)=>{const e=exs.find(q=>q.u===z.u);
-        if(e)return`${z.u.disco}   ${hCorta(e.h)} ${U(e.ex.nombre)} Y ${hCorta(z.h)}${e.ex.luego?' '+U(e.ex.luego):''}`;
-        return`${z.u.disco}   ${hCorta(z.h)}${i===0&&p.o.nombre?'  '+U(p.o.nombre):''}`}).join('\n')).join('\n\n')+'\n'}}
+      t+=bloquesPrimeras(r,ds).map(bl=>{let prev=null;return bl.map(z=>{const e=exs.find(q=>q.u===z.u);
+        if(e){prev=z.k;return`${z.u.disco}   ${hCorta(e.h)} ${U(e.ex.nombre)} Y ${hCorta(z.h)}${e.ex.luego?' '+U(e.ex.luego):''}`}
+        const lab=z.k!==prev&&z.o.nombre?'  '+U(z.o.nombre):'';prev=z.k;return`${z.u.disco}   ${hCorta(z.h)}${lab}`}).join('\n')}).join('\n\n')+'\n'}}
   const lib=g=>C.unidades.filter(u=>A(ds,u.id)===g).sort(byDisco).map(u=>u.disco);
   if(lib('R').length)t+=`\n*RESERVA:* ${lib('R').join(', ')}\n`;
   if(lib('D').length)t+=`*DESCANSO:* ${lib('D').join(', ')}\n`;
@@ -444,7 +445,7 @@ function editarU(id){expediente(id)}
 function vRutas(){
   const F=(r,k,l,t='text',x='')=>`<label class="${x}">${l}<input type=${t} data-rf=${k} data-id="${esc(r.id)}" value="${esc(r[k]??'')}"></label>`;
   return`${capacidad()}<div class=bar><h2>Rutas</h2><button class="btn pri" data-a=addr>Agregar ruta</button></div>
-  <div class=rgrid>${C.rutas.map(r=>`<div class=card style="border-top:6px solid ${esc(r.color)}"><div class=f>${F(r,'nombre','Nombre','text','w')}${F(r,'corto','Abreviatura')}${F(r,'color','Color','color')}
+  <div class=rgrid>${C.rutas.map(r=>`<div class=card data-rcard="${esc(r.id)}" style="border-top:6px solid ${esc(r.color)};scroll-margin-top:12px"><div class=f>${F(r,'nombre','Nombre','text','w')}${F(r,'corto','Abreviatura')}${F(r,'color','Color','color')}
    ${F(r,'porDia','Unidades requeridas por día','number')}${F(r,'max','Máx. días/semana por unidad','number')}${F(r,'inicio','Primera salida','time')}${F(r,'fin','Última salida','time')}${F(r,'frec','Frecuencia (min)','number')}${F(r,'vuelta','Duración de la vuelta (min)','number')}${F(r,'km','Kilómetros por vuelta','number')}</div>
    ${origenesEd(r)}
    ${extrasEd(r)}
@@ -707,14 +708,23 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.datas
 /* ---------- horario por día ---------- */
 const ovDe=(ds,r)=>P[mkey(ds)]?.ov?.[ds]?.[r]||null;
 const cfgD=(r,ds)=>Object.assign({},r,ovDe(ds,r.id)||{});
+function tramosEd(r,c,ds){const tr=Array.isArray(c.tramos)?c.tramos:[];
+  return`<div style="grid-column:1/-1;margin:2px 0 6px">
+   ${tr.map((z,i)=>`<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:6px"><span style="font-size:13px;color:var(--mut);min-width:110px">${i?'luego, hasta':'Desde la primera, hasta'}</span>
+     <input type=time data-trh="${i}" data-rr="${esc(r.id)}" value="${esc(z.hasta||'')}" style="width:130px"><span style="font-size:13px;color:var(--mut)">cada</span>
+     <input type=number min=1 data-trf="${i}" data-rr="${esc(r.id)}" value="${esc(z.frec||'')}" style="width:80px"><span style="font-size:13px;color:var(--mut)">min</span>
+     <button class="btn sm dan" data-trd="${i}" data-rr="${esc(r.id)}" title="Quitar tramo">✕</button></div>`).join('')}
+   ${tr.length?`<p style="margin:0 0 6px;font-size:13px;color:var(--mut)">Después, hasta la última salida: cada <b>${esc(c.frec)} min</b> (el campo "Cada").</p>`:''}
+   <div class=bar style="margin:0"><button class="btn sm" data-tra="${esc(r.id)}">+ Tramo de frecuencia</button>${tr.length?`<button class="btn sm" data-trs="${esc(r.id)}">Guardar como horario de siempre de ${esc(r.nombre)}</button>`:''}</div></div>`}
 function horarioDia(sel,ds){
-  return sec('hor','Horario de este día',`<div style="display:grid;gap:10px">${sel.map(r=>{const x=turnos(r,ds),c=x.c,o=ovDe(ds,r.id);return`<div class=hgrid>
+  return sec('hor','Horario de este día',`<div style="display:grid;gap:14px">${sel.map(r=>{const x=turnos(r,ds),c=x.c,o=ovDe(ds,r.id);return`<div class=hgrid style="border-bottom:1px solid var(--line);padding-bottom:10px">
     <div style="padding-bottom:10px">${chipR(r)} <b style="font-size:14px">${esc(r.nombre)}</b>${o?'<br><small style="color:var(--coral)">cambiado hoy</small>':x.auto?'<br><small style="color:var(--g)">frecuencia automática</small>':''}</div>
     <label style="font-size:12px;color:var(--mut)">Primera<input type=time data-ov=inicio data-rr="${esc(r.id)}" value="${esc(c.inicio)}"></label>
     <label style="font-size:12px;color:var(--mut)">Última<input type=time data-ov=fin data-rr="${esc(r.id)}" value="${esc(c.fin)}"></label>
     <label style="font-size:12px;color:var(--mut)">Cada (min)<input type=number min=1 data-ov=frec data-rr="${esc(r.id)}" value="${esc(c.frec)}"></label>
-    <button class="btn sm" data-ovr="${esc(r.id)}" ${o?'':'disabled'} title="Volver al horario normal de la ruta">Normal</button></div>`}).join('')}</div>
-   <p style="margin:8px 0 0;font-size:13px;color:var(--mut)">Solo cambia este día. El horario de siempre se edita en Rutas y ajustes.</p>`,false);
+    <button class="btn sm" data-ovr="${esc(r.id)}" ${o?'':'disabled'} title="Volver al horario normal de la ruta">Normal</button>
+    ${tramosEd(r,c,ds)}</div>`}).join('')}</div>
+   <p style="margin:8px 0 0;font-size:13px;color:var(--mut)">Solo cambia este día. Con tramos puedes trabajar, por ejemplo, cada 14 min hasta las 08:00, cada 16 hasta las 11:30 y cada 15 hasta las 12:30. "Guardar como horario de siempre" lo deja para todos los días.</p>`,false);
 }
 
 /* ---------- expediente ---------- */
@@ -1176,7 +1186,7 @@ function xlsxFact(){
 const pts=r=>Array.isArray(r.puntos)?r.puntos:[];
 const ptsTot=r=>pts(r).reduce((t,p)=>t+(+p.min||0),0);
 function puntosEd(r){const P_=pts(r);let acc=0;
-  return`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><p style="margin:0 0 6px;font-weight:600;font-size:14px">Puntos de marcada</p>
+  return`<div data-rpts="${esc(r.id)}" style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px;scroll-margin-top:12px">${Array.isArray(r.tramos)&&r.tramos.length?`<p style="margin:0 0 10px;font-size:13px">Tramos de frecuencia de siempre: ${r.tramos.map((z,i)=>`${i?'luego ':''}hasta ${esc(z.hasta)} cada ${esc(z.frec)} min`).join(', ')}, y el resto del día cada ${esc(r.frec)} min. <button class="btn sm" data-trq="${esc(r.id)}">Quitar tramos</button></p>`:''}<p style="margin:0 0 6px;font-weight:600;font-size:14px">Puntos de marcada</p>
    ${P_.length?`<div style="display:grid;gap:6px">${P_.map((p,i)=>{acc+=i?(+p.min||0):0;return`<div style="display:grid;grid-template-columns:28px minmax(0,1fr) 84px 64px 36px;gap:6px;align-items:center">
      <span style="color:var(--mut);font-size:13px;text-align:right">${i+1}.</span><input data-pn="${i}" data-id="${esc(r.id)}" value="${esc(p.nombre||'')}" placeholder="${i?'Nombre del punto':'Salida'}" style="min-height:36px">
      ${i?`<input type=number min=0 data-pm="${i}" data-id="${esc(r.id)}" value="${esc(p.min??'')}" title="Minutos desde el punto anterior" style="min-height:36px">`:'<span style="font-size:12px;color:var(--mut)">salida</span>'}
@@ -1185,16 +1195,17 @@ function puntosEd(r){const P_=pts(r);let acc=0;
    <button class="btn sm" data-pp="${esc(r.id)}" style="margin-top:8px">+ Punto de marcada</button></div>`}
 const offsPts=r=>{const o=[];let a=0;pts(r).forEach((p,i)=>{a+=i?(+p.min||0):0;o.push(a)});return o};
 function compSicof(r,x,ds){return x.ord.map(u=>{const T=x.T.filter(t=>t.u===u&&!t.ex),s=scU(ds,u);return{u,prog:T.length,pri:T[0]?.h||'',s,real:s?+s.vueltas||0:null,mc:s?+s.minCaidos||0:null,mu:s?scMulta(s):null}})}
-function tarjetaMarcada(r,x,ds){const P_=pts(r);if(P_.length<2||!x.T.length)return'';const off=offsPts(r),cs=SC[ds]?compSicof(r,x,ds):null;
+function tarjetaMarcada(r,x,ds){const P_=pts(r);if(!x.T.length)return'';if(P_.length<2)return sec('mk-'+r.id,`${chipR(r)} Plan de trabajo del día · ${esc(r.nombre)}`,`<p style="margin:0 0 8px;font-size:13px;color:var(--mut)">Configura los puntos de marcada de la ruta para ver las horas por punto.</p><div class=scroll><table class="g lst"><thead><tr><th class=u>Salida</th><th>Disco</th></tr></thead><tbody>${x.T.slice().sort((p,q)=>p.m-q.m).map(t=>`<tr><th class=u>${t.h}</th><td>${esc(t.u.disco)}</td></tr>`).join('')}</tbody></table></div>`,true);const off=offsPts(r),cs=SC[ds]?compSicof(r,x,ds):null;
   const tot=cs?cs.reduce((t,c)=>({p:t.p+c.prog,r:t.r+(c.real||0),m:t.m+(c.mc||0),mu:t.mu+(c.mu||0)}),{p:0,r:0,m:0,mu:0}):null;
-  return sec('mk-'+r.id,`Horas de marcada · ${esc(r.nombre)}${tot?` · ${tot.r} de ${tot.p} vueltas`:''}`,`
+  return sec('mk-'+r.id,`${chipR(r)} Plan de trabajo del día · ${esc(r.nombre)}${tot?` · ${tot.r} de ${tot.p} vueltas`:''}`,`
+   <p style="margin:0 0 10px;font-size:13px;color:var(--mut)">${esc(x.c.inicio)}–${esc(x.c.fin)} · ${x.tr&&x.tr.length?'frecuencia por tramos':'cada '+x.f+' min'} · ${x.n} unidades · ${x.T.length} salidas</p>
    <div class=bar style="margin:0 0 10px"><button class="btn sm" data-mkx="${esc(r.id)}">Descargar horas de marcada (Excel)</button>${cs?`<button class="btn sm pri" data-mkc="${esc(r.id)}">Descargar programado vs. SICOF (Excel)</button>`:''}</div>
    ${cs?`<h3 style="font-size:16px;margin:4px 0 8px">Programado vs. SICOF</h3><div class=kv style="margin-bottom:10px"><div><b>${tot.r}/${tot.p}</b><span>Vueltas reales / programadas</span></div><div><b>${tot.p?Math.round(tot.r/tot.p*100):0}%</b><span>Cumplimiento</span></div><div><b style="${tot.m?'color:var(--coral)':''}">${tot.m}</b><span>Min. caídos</span></div><div><b>${money(tot.mu)}</b><span>Multas</span></div></div>
    <div class=scroll style="max-height:46vh;margin-bottom:12px"><table class="g lst"><thead><tr><th class=u>Disco</th><th>Programadas</th><th>Reales SICOF</th><th>Diferencia</th><th>1.ª programada</th><th>1.ª real</th><th>Min. caídos</th><th>Multa</th></tr></thead><tbody>
    ${cs.map(c=>{const d=c.real==null?null:c.real-c.prog;return`<tr><th class=u>${esc(c.u.disco)}</th><td>${c.prog}</td><td>${c.real==null?'<span style="color:var(--coral)">sin registro</span>':c.real}</td><td style="${d<0?'color:var(--coral);font-weight:700':''}">${d==null?'—':(d>0?'+':'')+d}</td><td>${esc(c.pri)}</td><td>${esc(c.s?.primera||'—')}</td><td style="${c.mc?'color:var(--coral);font-weight:700':''}">${c.mc??'—'}</td><td>${c.mu==null?'—':money(c.mu)}</td></tr>`}).join('')}</tbody></table></div>`:`<p style="margin:0 0 10px;font-size:13px;color:var(--mut)">Carga el reporte de SICOF de este día para ver las vueltas reales y los minutos caídos de cada unidad contra lo programado.</p>`}
-   <h3 style="font-size:16px;margin:4px 0 8px">Horas programadas por punto</h3>
-   <div class=scroll style="max-height:60vh"><table class="g lst"><thead><tr><th class=u>Salida</th>${P_.map(p=>`<th>${esc(p.nombre||'—')}</th>`).join('')}</tr></thead><tbody>
-   ${x.T.slice().sort((p,q)=>p.m-q.m).map(t=>`<tr><th class=u>${t.h} · D${esc(t.u.disco)}</th>${off.map(o=>`<td>${toHM(t.m+o)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,false)}
+   <h3 style="font-size:16px;margin:4px 0 8px">Salidas y horas de marcada por punto</h3>
+   <div class=scroll style="max-height:60vh"><table class="g lst"><thead><tr><th class=u>Salida</th><th>Disco</th>${P_.map(p=>`<th>${esc(p.nombre||'—')}</th>`).join('')}</tr></thead><tbody>
+   ${x.T.slice().sort((p,q)=>p.m-q.m).map(t=>`<tr><th class=u>${t.h}</th><td><b>${esc(t.u.disco)}</b>${t.ex?`<br><small>${esc(t.ex.nombre||'')}</small>`:''}</td>${off.map(o=>`<td>${toHM(t.m+o)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,true)}
 function xlsxMarcadas(rid_,ds){const r=C.rutas.find(z=>z.id===rid_);if(!r)return;const x=turnos(r,ds),P_=pts(r),off=offsPts(r);
   return xlsx(`marcadas-${r.corto||r.id}-${ds}.xlsx`,`TRANSJULIO 25 · Horas de marcada · ${r.nombre} · ${ds} · cada ${x.f} min`,['Salida','Disco',...P_.map(p=>p.nombre||'—')],
     x.T.slice().sort((p,q)=>p.m-q.m).map(t=>[t.h,t.u.disco,...off.map(o=>toHM(t.m+o))]),[9,7,...P_.map(()=>14)])}
@@ -1213,43 +1224,80 @@ function cicloSicof(r,ds,dias=14){const vals=[],lim=(+r.vuelta||ptsTot(r)||90)*1
 function unidadesProx(r,ds,dias=14){const c={},d0=pd(ds);for(let j=0;j<dias;j++){const s=iso(add(d0,j));const n=C.unidades.filter(u=>A(s,u.id)===r.id&&habil(u,s)).length;if(n)c[n]=(c[n]||0)+1}return c}
 function escalaPuntos(r,R2){const P_=pts(r),tot=ptsTot(r);if(!tot||P_.length<2)return P_;const raw=P_.map((p,i)=>i?(+p.min||0)*R2/tot:0),fl=raw.map(Math.floor);let falta=R2-fl.reduce((a,b)=>a+b,0);
   raw.map((v,i)=>[v-fl[i],i]).filter(([,i])=>i).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(falta>0){fl[i]++;falta--}});return P_.map((p,i)=>Object.assign({},p,{min:i?fl[i]:p.min}))}
-function asesor(r,x,ds){if(!x.n)return'';const R=+r.vuelta||ptsTot(r)||0,id='as-'+r.id;
-  if(!R)return sec(id,`Frecuencia y recorrido · ${esc(r.nombre)}`,'<p style="margin:0">Pon la duración de la vuelta o los puntos de marcada en Rutas y ajustes para recibir sugerencias.</p>',false);
-  const n=x.n,h0=x.f0,C0=n*h0,rc=recMin(R),hol=C0-R,sc=cicloSicof(r,ds),prox=unidadesProx(r,ds);
-  const est=hol>=rc?['ok','Con '+n+' unidades cada '+h0+' min, cada bus tiene '+hol+' min de descanso en terminal. Está bien.']:hol>=0?['justo','Con '+n+' unidades cada '+h0+' min solo quedan '+hol+' min de descanso por vuelta (lo recomendable es '+rc+'). Cualquier demora en la vía se arrastra al resto del día.']:['falta','Con '+n+' unidades cada '+h0+' min, un bus debería volver a salir a los '+C0+' min, pero la vuelta dura '+R+'. Faltan '+(-hol)+' min por vuelta.'];
-  const hA=Math.ceil((R+rc)/n),R2=Math.max(1,C0-Math.max(2,Math.round(C0*.04))),pct=Math.round((R-R2)/R*100),nC=Math.ceil((R+rc)/h0);
-  const viab=sc?(sc.med<=C0+1?`SICOF muestra que en la práctica una unidad vuelve a salir cada <b>${sc.med} min</b> (${sc.n} vueltas de los últimos 14 días): este ajuste es viable.`:`SICOF muestra que en la práctica una unidad vuelve a salir cada <b>${sc.med} min</b>: con ${C0} no alcanza y habrá atrasos y multas.`):pct<=7?'Recorte moderado (hasta 7%): suele ser viable fuera de horas pico. Confírmalo con SICOF.':`Recorte de ${pct}%: alto riesgo de atrasos y multas. Hazlo solo si en la práctica lo cumplen; SICOF lo confirmará.`;
-  const fila=(k)=>{const h=Math.ceil((R+recMin(R))/k);return`<tr${k===n?' style="font-weight:700"':''}><th class=u>${k}</th><td>${h} min</td><td>${k*h-R} min</td><td>${prox[k]?prox[k]+' día(s)':'—'}</td></tr>`};
+function evalRuta(r,x,ds){if(!x.n)return null;const R=+r.vuelta||ptsTot(r)||0;if(!R)return{sinR:1};
+  const n=x.n,h0=x.tr&&x.tr.length?Math.min(...x.tr.map(z=>z.f),x.f0):x.f0,C0=n*h0,rc=recMin(R),hol=C0-R,sc=cicloSicof(r,ds);
+  const est=hol>=rc?'ok':hol>=0?'justo':'falta';
+  return{R,n,h0,C0,rc,hol,sc,est,hA:Math.ceil((R+rc)/n),R2:Math.max(1,C0-Math.max(2,Math.round(C0*.04))),nC:Math.ceil((R+rc)/h0)}}
+function asesor(r,x,ds){const E=evalRuta(r,x,ds);if(!E)return'';const id='as-'+r.id;
+  if(E.sinR)return sec(id,`Frecuencia y recorrido · ${esc(r.nombre)}`,'<p style="margin:0">Pon la duración de la vuelta o los puntos de marcada en Rutas y ajustes para evaluar la frecuencia.</p>',false);
+  const{R,n,h0,C0,rc,hol,sc,est}=E,prox=unidadesProx(r,ds);
+  const txt=est==='ok'?`Con ${n} unidades cada ${h0} min, cada bus tiene ${hol} min de descanso en terminal. Está bien.`:est==='justo'?`Con ${n} unidades cada ${h0} min solo quedan ${hol} min de descanso por vuelta (lo recomendable es ${rc}). Cualquier demora en la vía se arrastra al resto del día.`:`Con ${n} unidades cada ${h0} min, un bus debería volver a salir a los ${C0} min, pero la vuelta dura ${R}. Faltan ${-hol} min por vuelta.`;
+  const fila=k=>{const h=Math.ceil((R+recMin(R))/k);return`<tr${k===n?' style="font-weight:700"':''}><th class=u>${k}</th><td>${h} min</td><td>${k*h-R} min</td><td>${prox[k]?prox[k]:'—'}</td></tr>`};
   const ks=[...new Set([Math.max(1,n-2),Math.max(1,n-1),n,n+1,n+2,...Object.keys(prox).map(Number)])].sort((a,b)=>a-b);
-  return sec(id,`Frecuencia y recorrido · ${esc(r.nombre)} · ${est[0]==='ok'?'bien':est[0]==='justo'?'justo':'no alcanza'}`,`
-   <div class="${est[0]==='ok'?'note':'warn'}" style="margin:0 0 10px${est[0]==='ok'?';background:var(--soft);color:var(--ink)':''}"><span>${est[1]}</span></div>
+  return sec(id,`Frecuencia y recorrido · ${esc(r.nombre)} · ${est==='ok'?'bien':est==='justo'?'justo':'no alcanza'}`,`
+   <div class="${est==='ok'?'note':'warn'}" style="margin:0 0 10px${est==='ok'?';background:var(--soft);color:var(--ink)':''}"><span>${txt}${est!=='ok'?' Mira las opciones en <b>Sugerencias</b>.':''}</span></div>
    <p style="margin:0 0 10px;font-size:14px">Recorrido planificado: <b>${R} min</b>${r.vueltaMedida&&+r.vueltaMedida!==R?` (medido: ${r.vueltaMedida} min)`:''}${sc?` · SICOF: un bus vuelve a salir cada <b>${sc.med} min</b>`:''}.</p>
-   <div style="display:grid;gap:10px">
-    <div class=edbox><b>1 · Ampliar la frecuencia a ${hA} min</b><p class=edtip style="margin:4px 0 8px">Mantiene el recorrido de ${R} min y deja ${n*hA-R} min de descanso por vuelta. Es lo más seguro para cumplir las marcadas.</p>
-     <div class=bar style="margin:0"><button class="btn sm pri" data-asf="${esc(r.id)}" data-f="${hA}" data-solo=1>Solo este día</button><button class="btn sm" data-asf="${esc(r.id)}" data-f="${hA}">Siempre en esta ruta</button></div></div>
-    <div class=edbox><b>2 · Mantener cada ${h0} min y acortar el recorrido planificado a ${R2} min</b><p class=edtip style="margin:4px 0 8px">Ajusta las horas de marcada de cada punto en proporción. ${viab}</p>
-     <div class=bar style="margin:0"><button class="btn sm" data-asm="${esc(r.id)}" data-v="${R2}" data-f="${h0}">Ajustar marcadas a ${R2} min</button></div></div>
-    <div class=edbox><b>3 · Poner ${nC} unidades</b><p class=edtip style="margin:4px 0 0">Con ${nC} unidades se sostiene cada ${h0} min con ${nC*h0-R} min de descanso. Súbelo en las unidades requeridas de la ruta o con el plan de trabajo.</p></div>
-   </div>
-   <h3 style="font-size:15px;margin:14px 0 6px">Frecuencia recomendada según las unidades</h3>
-   <div class=scroll style="max-height:none"><table class="g lst"><thead><tr><th class=u>Unidades</th><th>Cada</th><th>Descanso por vuelta</th><th>Próximos 14 días</th></tr></thead><tbody>${ks.map(fila).join('')}</tbody></table></div>
+   <h3 style="font-size:15px;margin:4px 0 6px">Frecuencia recomendada según las unidades</h3>
+   <div class=scroll style="max-height:none"><table class="g lst"><thead><tr><th class=u>Unidades en la ruta</th><th>Frecuencia</th><th>Descanso por vuelta</th><th>Días con esa cantidad (próximas 2 semanas)</th></tr></thead><tbody>${ks.map(fila).join('')}</tbody></table></div>
+   <p class=edtip>La última columna cuenta, según el plan de trabajo, cuántos de los próximos 14 días esta ruta tendrá esa cantidad de unidades. Así ves qué frecuencia te tocará usar más seguido.</p>
    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type=checkbox data-fauto="${esc(r.id)}" ${r.frecAuto!==false?'checked':''} style="width:18px;height:18px;min-height:0;accent-color:var(--g)"> Ampliar la frecuencia sola cuando las unidades del día no alcanzan</label>
-   <p class=edtip>Buenas prácticas: intervalo parejo durante el día, 10–15% de descanso en terminal para absorber demoras, frecuencias fáciles de recordar (10, 12, 15, 20 min) y no recortar el tiempo de recorrido sin datos reales de SICOF.</p>`,false)}
+   <p class=edtip>Buenas prácticas: intervalo parejo, 10–15% de descanso en terminal, frecuencias fáciles de recordar (10, 12, 15, 20 min) y no recortar el recorrido sin datos reales de SICOF.</p>`,false)}
+function sugerencias(X,ds){const it=[];
+  for(const[r,x]of X){const E=evalRuta(r,x,ds);if(!E||E.sinR||E.est==='ok')continue;const{R,n,h0,C0,sc,hA,R2,nC}=E;
+    it.push(`<div class=edbox><b>${chipR(r)} ${esc(r.nombre)} · Ampliar la frecuencia a ${hA} min</b><p class=edtip style="margin:4px 0 8px">Mantiene el recorrido de ${R} min y deja ${n*hA-R} min de descanso por vuelta. Es lo más seguro para cumplir las marcadas.</p>
+      <div class=bar style="margin:0"><button class="btn sm pri" data-asf="${esc(r.id)}" data-f="${hA}" data-solo=1>Aplicar solo hoy</button><button class="btn sm" data-gohor=1>Ir a Horario de este día</button></div></div>`);
+    const P_=pts(r),tot=ptsTot(r),nv=escalaPuntos(r,R2),pct=Math.round((R-R2)/R*100);
+    const viab=sc?(sc.med<=C0+1?`SICOF muestra que en la práctica un bus vuelve a salir cada <b>${sc.med} min</b>: es viable.`:`SICOF muestra que en la práctica un bus vuelve a salir cada <b>${sc.med} min</b>: con ${C0} habrá atrasos y multas.`):pct<=7?'Recorte moderado (hasta 7%). Confírmalo con SICOF.':`Recorte de ${pct}%: alto riesgo de atrasos y multas.`;
+    let acA=0,acB=0;const filas=P_.length>1&&tot?P_.map((p,i)=>{acA+=i?(+p.min||0):0;acB+=i?(+nv[i].min||0):0;const d=(+nv[i].min||0)-(+p.min||0);return`<tr><th class=u>${esc(p.nombre||'—')}</th><td>${i?esc(p.min)+' min':'salida'}</td><td style="${i&&d?'color:var(--coral);font-weight:700':''}">${i?nv[i].min+' min':'salida'}</td><td>+${acA} → +${acB}</td></tr>`}).join(''):'';
+    it.push(`<div class=edbox><b>${chipR(r)} ${esc(r.nombre)} · Mantener cada ${h0} min y acortar el recorrido de ${R} a ${R2} min</b><p class=edtip style="margin:4px 0 8px">${viab} Así quedarían los tiempos entre puntos (en rojo los que cambian):</p>
+      ${filas?`<div class=scroll style="max-height:none;margin-bottom:8px"><table class="g lst"><thead><tr><th class=u>Punto</th><th>Ahora</th><th>Propuesto</th><th>Desde la salida</th></tr></thead><tbody>${filas}</tbody></table></div>`:''}
+      <div class=bar style="margin:0"><button class="btn sm" data-gopts="${esc(r.id)}">Ir a los puntos de marcada de ${esc(r.nombre)}</button>${filas?`<button class="btn sm" data-asm="${esc(r.id)}" data-v="${R2}" data-f="${h0}">Aplicar este recorte</button>`:''}</div></div>`);
+    it.push(`<div class=edbox><b>${chipR(r)} ${esc(r.nombre)} · Poner ${nC} unidades</b><p class=edtip style="margin:4px 0 8px">Con ${nC} unidades se sostiene cada ${h0} min con ${nC*h0-R} min de descanso.</p>
+      <div class=bar style="margin:0"><button class="btn sm" data-goruta="${esc(r.id)}">Ir a unidades requeridas de ${esc(r.nombre)}</button><a class="btn sm" href="#plan">Ir al plan de trabajo</a></div></div>`)}
+  return it.length?sec('sug',`Sugerencias (${it.length})`,`<div style="display:grid;gap:10px">${it.join('')}</div>`,true):''}
 
 /* ---------- lugares de salida de la primera vuelta ---------- */
 const origenes=r=>Array.isArray(r.origenes)&&r.origenes.length?r.origenes:[{nombre:r.salidaTxt||''}];
 const orgDe=(ds,uid)=>P[mkey(ds)]?.org?.[ds]?.[uid];
 function orgUnidad(r,u,ds){const n=origenes(r).length;let v=orgDe(ds,u.id);if(v==null){const d=pd(ds);for(let j=1;j<=21&&v==null;j++){const s=iso(add(d,-j));if(A(s,u.id)===r.id)v=orgDe(s,u.id)}}v=+v||0;return v<n?v:0}
-function primeras(r0,ds){const x=turnos(r0,ds),c=x.c,O=origenes(r0),g=O.map(()=>[]);
-  x.ord.forEach(u=>g[orgUnidad(r0,u,ds)].push(u));
-  return O.map((o,k)=>{const ini=toMin(o.inicio||c.inicio),f=Math.max(1,+(o.frec||c.frec)||10);return{o,k,us:g[k].map((u,i)=>({u,h:toHM(ini+i*f)})),f}})}
+function orgFijo(r,u,ds){let v=orgDe(ds,u.id);if(v==null){const d=pd(ds);for(let j=1;j<=21&&v==null;j++){const s=iso(add(d,-j));if(A(s,u.id)===r.id)v=orgDe(s,u.id)}}return v==null?null:+v}
+/* desde dónde sale cada unidad: reglas del punto (primer puesto, último, los demás) o lo elegido por unidad */
+function origenDe(r,u,i,n,ds){const O=origenes(r),by=a=>O.findIndex(o=>o.asigna===a);
+  if(i===0&&by('primero')>=0)return by('primero');if(n>1&&i===n-1&&by('ultimo')>=0)return by('ultimo');
+  const v=orgFijo(r,u,ds);if(v!=null&&O[v]&&!O[v].asigna)return v;if(by('resto')>=0)return by('resto');return v!=null&&O[v]?v:0}
+const reglaFija=(r,i,n)=>{const O=origenes(r);return(i===0&&O.some(o=>o.asigna==='primero'))||(n>1&&i===n-1&&O.some(o=>o.asigna==='ultimo'))};
+/* primeras salidas: un punto con horario propio lleva su propia secuencia; los demás siguen la secuencia de la ruta */
+function primeras(r0,ds){const x=turnos(r0,ds),O=origenes(r0),n=x.n,base=x.T.filter(t=>!t.ex),cnt=O.map(()=>0);
+  return x.ord.map((u,i)=>{const k=origenDe(r0,u,i,n,ds),o=O[k]||O[0],propio=!!o.inicio;let m;
+    if(propio){m=toMin(o.inicio)+cnt[k]*Math.max(1,+(o.frec||x.c.frec)||10);cnt[k]++}else m=(base.find(t=>t.u===u)||{}).m;
+    return{u,i,k,o,propio,m,h:m==null?'':toHM(m)}})}
+/* los puntos con horario propio van en bloques aparte; los demás, en un solo bloque por hora */
+function bloquesPrimeras(r,ds){const L=primeras(r,ds).filter(z=>z.h),O=origenes(r),bl=[];
+  O.forEach((o,k)=>{if(o.inicio){const b=L.filter(z=>z.k===k&&z.propio);if(b.length)bl.push(b)}});
+  const sh=L.filter(z=>!z.propio).sort((a,b)=>a.m-b.m);if(sh.length)bl.push(sh);return bl}
+/* texto de la vuelta n (2.ª, 3.ª…): la n-ésima salida de cada unidad */
+function salidaN(r,ds,k){const x=turnos(r,ds),pr=primeras(r,ds),base=x.T.filter(t=>!t.ex),out=[];
+  for(const z of pr){if(k===1){if(z.h)out.push({u:z.u,m:z.m});continue}
+    if(z.propio&&z.m!=null){let m=z.m;for(let j=1;j<k;j++)m+=x.n*x.fEn(m);if(m<=toMin(x.c.fin))out.push({u:z.u,m})}
+    else{const t=base.filter(q=>q.u===z.u)[k-1];if(t)out.push({u:z.u,m:t.m})}}
+  return out.sort((a,b)=>a.m-b.m)}
+const ORDN=k=>k===1?'1.ª':k===2?'2.ª':k===3?'3.ª':k+'.ª';
+function textoVuelta(ds,k){if(k===1){const o=UI.dF;UI.dF=ds;const dv=UI.dV;UI.dV='hora';const t=textoDia();UI.dF=o;UI.dV=dv;return t}
+  const d=pd(ds),rm=rmap(),sel=UI.dR==='*'||!rm[UI.dR]?C.rutas:[rm[UI.dR]];
+  let t=`*${DIASL[d.getDay()]} ${pad(d.getDate())} // ${MES[d.getMonth()].toUpperCase()} // ${d.getFullYear()}*\n*${ORDN(k).toUpperCase()} VUELTA*\n`;
+  for(const r of sel){const L=salidaN(r,ds,k);if(!L.length)continue;t+=`\n*${lineaTxt(r)}*\n`+L.map(z=>`${z.u.disco}   ${hCorta(toHM(z.m))}`).join('\n')+'\n'}
+  return t}
+function maxVueltas(ds){const rm=rmap(),sel=UI.dR==='*'||!rm[UI.dR]?C.rutas:[rm[UI.dR]];let mx=1;sel.forEach(r=>{for(let k=2;k<=20;k++){if(salidaN(r,ds,k).length)mx=Math.max(mx,k);else break}});return mx}
+function despachoModal(ds,k){const mx=maxVueltas(ds),d=pd(ds);
+  modal(`Despacho del ${DIASL[d.getDay()].toLowerCase()} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`,`<div class=bar style="margin:0 0 8px"><span class=seg>${[...Array(mx)].map((_,i)=>`<button class="${i+1===k?'on':''}" data-vk="${i+1}" data-vd="${ds}">${ORDN(i+1)}</button>`).join('')}</span></div><textarea id=tx readonly></textarea>`,
+    `<button class="btn pri" data-m=copy>Copiar</button><button class=btn data-m=wa>Enviar por WhatsApp</button><button class=btn data-m=close>Cerrar</button>`);$('#tx').value=textoVuelta(ds,k)}
 function primerasCard(sel,ds){
   const rs=sel.filter(r=>turnos(r,ds).n);if(!rs.length)return'';
-  return sec('pri','Primeras salidas del día',`${rs.map(r=>{const P_=primeras(r,ds),O=origenes(r);return`<p style="margin:8px 0 6px;font-weight:700">${chipR(r)} ${esc(r.nombre)}</p>
-   <div class=scroll style="max-height:none"><table class="g lst"><thead><tr><th class=u>Disco</th><th>Sale desde</th><th>Hora</th></tr></thead><tbody>
-   ${P_.flatMap(p=>p.us.map(z=>{const e=turnos(r,ds).T.find(q=>q.ex&&q.u===z.u);return`<tr><th class=u>${esc(z.u.disco)}</th><td>${O.length>1?`<select class=mini data-org="${esc(z.u.id)}" data-rr="${esc(r.id)}">${O.map((o,k)=>`<option value=${k} ${k===p.k?'selected':''}>${esc(o.nombre||'Salida '+(k+1))}</option>`).join('')}</select>`:esc(p.o.nombre||'—')}</td><td><b>${z.h}</b>${e?`<br><small style="color:var(--g)">antes ${e.h} desde ${esc(e.ex.nombre||'')}</small>`:''}</td></tr>`})).join('')}</tbody></table></div>
-   <details data-sec="cfg-${esc(r.id)}" style="margin-top:8px" ${secAbierta('cfg-'+r.id,false)?'open':''}><summary style="cursor:pointer;font-size:14px;font-weight:600;color:var(--g)">Configurar puntos de despacho y salidas especiales de ${esc(r.nombre)}</summary>${origenesEd(r)}${extrasEd(r)}</details>`}).join('')}
-   <p style="margin:8px 0 0;font-size:13px;color:var(--mut)">Elige desde dónde sale cada unidad en su primera vuelta; se recuerda para los días siguientes. Las horas de cada punto de despacho y las salidas especiales se guardan para todos los días.</p>`,true)}
+  return sec('pri','Primeras salidas del día',`${rs.map(r=>{const P_=primeras(r,ds),O=origenes(r),x=turnos(r,ds);return`<p style="margin:8px 0 6px;font-weight:700">${chipR(r)} ${esc(r.nombre)}</p>
+   <div class=scroll style="max-height:none"><table class="g lst"><thead><tr><th class=u>Puesto</th><th>Disco</th><th>Sale desde</th><th>Hora</th></tr></thead><tbody>
+   ${P_.map(z=>{const e=x.T.find(q=>q.ex&&q.u===z.u),fijo=reglaFija(r,z.i,x.n)||!O.some(o=>!o.asigna);return`<tr><th class=u>${ORD(z.i+1)}</th><td><b>${esc(z.u.disco)}</b></td><td>${O.length>1&&!fijo?`<select class=mini data-org="${esc(z.u.id)}" data-rr="${esc(r.id)}">${O.map((o,k)=>`<option value=${k} ${k===z.k?'selected':''}>${esc(o.nombre||'Punto '+(k+1))}</option>`).join('')}</select>`:esc(z.o.nombre||(O.length>1?'Punto '+(z.k+1):'—'))}</td><td><b>${z.h||'—'}</b>${e?`<br><small style="color:var(--g)">antes ${e.h} desde ${esc(e.ex.nombre||'')}</small>`:''}</td></tr>`}).join('')}</tbody></table></div>
+   <button class="btn sm" data-goruta="${esc(r.id)}" style="margin-top:8px">Configurar puntos de despacho y salidas especiales de ${esc(r.nombre)}</button>`}).join('')}
+   <p style="margin:10px 0 0;font-size:13px;color:var(--mut)">Las reglas (qué puesto sale de cada punto) y las salidas especiales se configuran en Rutas y ajustes. Lo que elijas aquí por unidad se recuerda para los días siguientes.</p>`,true)}
 function extrasEd(r){const E=Array.isArray(r.extras)?r.extras:[];
   return`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><p style="margin:0 0 6px;font-weight:600;font-size:14px">Salidas especiales</p>
    <p style="margin:0 0 8px;font-size:12px;color:var(--mut)">Una salida extra que hace la unidad de cierto puesto antes de su turno normal. Ej.: el último puesto sale 06:10 desde San Antonio y luego 07:30 desde Data.</p>
@@ -1263,9 +1311,11 @@ function extrasEd(r){const E=Array.isArray(r.extras)?r.extras:[];
 function origenesEd(r){const O=Array.isArray(r.origenes)?r.origenes:[];
   return`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><p style="margin:0 0 6px;font-weight:600;font-size:14px">Puntos de despacho (primera vuelta)</p>
    ${O.map((o,i)=>`<div class=edbox><div class=edhd><b>Punto ${i+1}</b><button class="btn sm dan" data-od="${i}" data-id="${esc(r.id)}">Quitar</button></div><div class=edgr>
-     <label>Nombre en el mensaje<input data-on="${i}" data-id="${esc(r.id)}" value="${esc(o.nombre||'')}" placeholder="Salida de la 25"></label>
-     <label>Primera salida<input type=time data-oi="${i}" data-id="${esc(r.id)}" value="${esc(o.inicio||'')}"></label>
-     <label>Cada (min)<input type=number min=1 data-of="${i}" data-id="${esc(r.id)}" value="${esc(o.frec||'')}" placeholder="${esc(r.frec)}"></label></div></div>`).join('')||'<p style="margin:0 0 6px;font-size:13px;color:var(--mut)">Una sola salida con el horario de la ruta.</p>'}
+     <label>Nombre en el mensaje<input data-on="${i}" data-id="${esc(r.id)}" value="${esc(o.nombre||'')}" placeholder="Hotel Isabel"></label>
+     <label>Qué puestos salen de aquí<select data-oa2="${i}" data-id="${esc(r.id)}">${[['','Se elige por unidad'],['primero','El primer puesto'],['resto','Todos los demás'],['ultimo','El último puesto']].map(([v,t])=>`<option value="${v}" ${(o.asigna||'')===v?'selected':''}>${t}</option>`).join('')}</select></label>
+     <label>Horario propio: primera salida<input type=time data-oi="${i}" data-id="${esc(r.id)}" value="${esc(o.inicio||'')}"></label>
+     <label>Cada (min)<input type=number min=1 data-of="${i}" data-id="${esc(r.id)}" value="${esc(o.frec||'')}" placeholder="${esc(r.frec)}"></label></div>
+     <p class=edtip>${o.inicio?`Tiene horario propio: sus unidades salen desde las ${esc(o.inicio)} cada ${esc(o.frec||r.frec)} min (como la Ruta 3 con dos puntos).`:'Sin horario propio: sus unidades siguen la secuencia de salidas de la ruta (como la Ruta 4).'} Deja el nombre vacío si no quieres que aparezca en el mensaje.</p></div>`).join('')||'<p style="margin:0 0 6px;font-size:13px;color:var(--mut)">Una sola salida con el horario de la ruta.</p>'}
    <button class="btn sm" data-oa="${esc(r.id)}">+ Punto de despacho</button>
    <p style="margin:6px 0 0;font-size:12px;color:var(--mut)">Si la hora o la frecuencia quedan vacías, se usan las de la ruta.</p></div>`}
 
@@ -1423,7 +1473,7 @@ document.addEventListener('click',async e=>{
   else if(a==='clr')modal('Vaciar periodo',`<p>Se borrarán todas las asignaciones de <b>${etiqueta()}</b>.</p>`,`<button class="btn dan" data-m=clr>Vaciar</button><button class=btn data-m=close>Cancelar</button>`);
   else if(a==='wa')showText('Cronograma para el grupo de accionistas',textoWA());
   else if(a==='wad'||a==='wam'){if(a==='wam'){UI.dF=iso(add(new Date(),1));UI.dR='*';UI.dV='hora';render()}
-    modal(a==='wam'?'Despachos de mañana':'Despacho del día',`<textarea id=tx readonly></textarea>`,`<button class="btn pri" data-m=wa>Enviar por WhatsApp</button><button class=btn data-m=copy>Copiar</button><button class=btn data-m=close>Cerrar</button>`);$('#tx').value=textoDia()}
+    const ds=UI.dF;despachoModal(ds,1);try{await navigator.clipboard.writeText($('#tx').value);const p_=document.createElement('p');p_.style.cssText='margin:0 0 8px;color:var(--g);font-weight:600';p_.textContent='Copiado. Ya puedes pegarlo en WhatsApp. Elige 2.ª, 3.ª… para copiar las siguientes vueltas.';$('#tx').before(p_)}catch(e){}}
   else if(a==='bkexp'){await bajar(`miflota-respaldo-${iso(new Date())}.json`,JSON.stringify({app:'MiFlota',v:1,at:new Date().toISOString(),C,P,PG,SC,TC}))}
   else if(a==='bkok'){const d=BK;BK=null;if(!d)return;C=norm(d.C);Cbase=null;P=d.P||{};PG=d.PG||{};SC=d.SC||{};TC=d.TC||{};Object.keys(TC).forEach(k=>mark('tc:'+k));mark('config');Object.keys(P).forEach(k=>mark(k));Object.keys(PG).forEach(k=>mark('pg:'+k));Object.keys(SC).forEach(k=>mark('sc:'+k));closeModal();render();modal('Respaldo restaurado','<p>Se cargaron todos los datos y se están guardando en la nube.</p>','<button class=btn data-m=close>Listo</button>')}
   else if(a==='csv'){const dl=window.claude?.use?await window.claude.use('downloads'):null;const data=csv(),fn=`cronograma-${iso(fechas()[0])}.csv`;
@@ -1438,6 +1488,16 @@ document.addEventListener('click',async e=>{
   else if(t.dataset.r){UI.dR=t.dataset.r;render()}
   else if(t.dataset.pp){const r=C.rutas.find(z=>z.id===t.dataset.pp);if(r){r.puntos=[...pts(r),{nombre:pts(r).length?'':'Salida',min:pts(r).length?5:0}];mark('config');render()}}
   else if(t.dataset.pd!==undefined&&t.dataset.id){const r=C.rutas.find(z=>z.id===t.dataset.id);if(r){r.puntos=pts(r).filter((_,i)=>i!==+t.dataset.pd);if(r.puntos[0])r.puntos[0].min=0;mark('config');render()}}
+  else if(t.dataset.tra||t.dataset.trd!==undefined&&t.dataset.rr||t.dataset.trs){const ds=UI.dF,rr=t.dataset.tra||t.dataset.rr||t.dataset.trs,r=C.rutas.find(z=>z.id===rr);if(!r)return;const c=cfgD(r,ds);
+    if(t.dataset.trs){r.tramos=(c.tramos||[]).map(z=>Object.assign({},z));r.frec=+c.frec||r.frec;mark('config');const m=month(mkey(ds));if(m.ov[ds]&&m.ov[ds][r.id]){delete m.ov[ds][r.id].tramos;delete m.ov[ds][r.id].frec;if(!Object.keys(m.ov[ds][r.id]).length)delete m.ov[ds][r.id];mark(mkey(ds))}render();return}
+    const m=month(mkey(ds)),o=m.ov[ds]=m.ov[ds]||{},q=o[r.id]=o[r.id]||{};const tr=(Array.isArray(q.tramos)?q.tramos:(r.tramos||[])).map(z=>Object.assign({},z));
+    if(t.dataset.tra){const ult=tr.length?toMin(tr[tr.length-1].hasta):toMin(c.inicio);tr.push({hasta:toHM(Math.min(toMin(c.fin),ult+120)),frec:+c.frec||10})}else tr.splice(+t.dataset.trd,1);
+    q.tramos=tr;mark(mkey(ds));render()}
+  else if(t.dataset.trq){const r=C.rutas.find(z=>z.id===t.dataset.trq);if(r){delete r.tramos;mark('config');render()}}
+  else if(t.dataset.goruta){const id=t.dataset.goruta;location.hash='rutas';setTimeout(()=>{const el=document.querySelector(`[data-rcard="${id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.style.outline='3px solid var(--g)';setTimeout(()=>el.style.outline='',2500)}},250)}
+  else if(t.dataset.gopts){const id=t.dataset.gopts;location.hash='rutas';setTimeout(()=>{const el=document.querySelector(`[data-rpts="${id}"]`)||document.querySelector(`[data-rcard="${id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.outline='3px solid var(--g)';setTimeout(()=>el.style.outline='',2500)}},250)}
+  else if(t.dataset.gohor){UI.sec.hor=true;render();setTimeout(()=>{const el=document.querySelector('[data-sec=hor]');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},50)}
+  else if(t.dataset.vk){despachoModal(t.dataset.vd,+t.dataset.vk)}
   else if(t.dataset.mkx){xlsxMarcadas(t.dataset.mkx,UI.dF)}
   else if(t.dataset.mkc){xlsxComp(t.dataset.mkc,UI.dF)}
   else if(t.dataset.asf){const r=C.rutas.find(z=>z.id===t.dataset.asf),f=+t.dataset.f;if(r&&f){if(t.dataset.solo){const ds=UI.dF,m=month(mkey(ds)),o=m.ov[ds]=m.ov[ds]||{};(o[r.id]=o[r.id]||{}).frec=f;mark(mkey(ds))}else{r.frec=f;mark('config')}render()}}
@@ -1512,7 +1572,8 @@ document.addEventListener('change',e=>{
   if(x.dataset.tc){const mk=UI.tm,o=TC[mk]=TC[mk]||{u:{}};o.u=o.u||{};const g=o.u[x.dataset.u]=o.u[x.dataset.u]||{};g[x.dataset.tc]=x.value===''?'':Math.max(0,+x.value||0);mark('tc:'+mk);render();return}
   if(x.dataset.fauto){const r=C.rutas.find(z=>z.id===x.dataset.fauto);if(r){r.frecAuto=x.checked;mark('config');render()}return}
   if(x.dataset.xn!==undefined||x.dataset.xh!==undefined||x.dataset.xp!==undefined||x.dataset.xl!==undefined){const r=C.rutas.find(z=>z.id===x.dataset.id);if(r){const E=(r.extras||[]).map(o=>Object.assign({},o)),i=+(x.dataset.xn??x.dataset.xh??x.dataset.xp??x.dataset.xl),k=x.dataset.xn!==undefined?'nombre':x.dataset.xh!==undefined?'hora':x.dataset.xp!==undefined?'puesto':'luego';if(E[i]){E[i][k]=k==='puesto'?(x.value?Math.max(0,+x.value):''):x.value.trim();r.extras=E;mark('config');if(view()==='despacho')render()}}return}
-  if(x.dataset.on!==undefined||x.dataset.oi!==undefined||x.dataset.of!==undefined){const r=C.rutas.find(z=>z.id===x.dataset.id);if(r){const O=(r.origenes||[]).map(o=>Object.assign({},o)),i=+(x.dataset.on??x.dataset.oi??x.dataset.of),k=x.dataset.on!==undefined?'nombre':x.dataset.oi!==undefined?'inicio':'frec';if(O[i]){O[i][k]=k==='frec'?(x.value?Math.max(1,+x.value):''):x.value.trim();r.origenes=O;mark('config');if(view()==='despacho')render()}}return}
+  if(x.dataset.on!==undefined||x.dataset.oi!==undefined||x.dataset.of!==undefined||x.dataset.oa2!==undefined){const r=C.rutas.find(z=>z.id===x.dataset.id);if(r){const O=(r.origenes||[]).map(o=>Object.assign({},o)),i=+(x.dataset.on??x.dataset.oi??x.dataset.of??x.dataset.oa2),k=x.dataset.on!==undefined?'nombre':x.dataset.oi!==undefined?'inicio':x.dataset.oa2!==undefined?'asigna':'frec';
+    if(k==='asigna'&&x.value)O.forEach((o,j)=>{if(j!==i&&o.asigna===x.value)o.asigna=''});if(O[i]){O[i][k]=k==='frec'?(x.value?Math.max(1,+x.value):''):x.value.trim();r.origenes=O;mark('config');render()}}return}
   if(x.dataset.simu){const id=x.dataset.simu;simSel=x.checked?[...simSel,id]:simSel.filter(z=>z!==id);simVer=-1;const cs=simCandidatos();document.querySelectorAll('#simc label').forEach((l,i)=>{const u=cs[i],j=simSel.indexOf(u.id);const b=l.querySelector('b');if(b)b.remove();if(j>=0)l.querySelector('input').insertAdjacentHTML('afterend',`<b>${j+1}.</b> `)});simCalc();return}
   if(x.dataset.gadd){const id=x.value;if(id){C.grupos.forEach(g=>g.unidades=g.unidades.filter(z=>z!==id));C.grupos.find(g=>g.id===x.dataset.gadd).unidades.push(id);mark('config');render()}return}
   if(x.dataset.gn){const g=C.grupos.find(z=>z.id===x.dataset.gn);if(g){g.nombre=x.value.trim()||g.nombre;mark('config')}return}
@@ -1521,6 +1582,9 @@ document.addEventListener('change',e=>{
   if(x.id==='uxr'){UXR=x.checked;render();return}
   if(x.id==='sfile'){sfiles=[...(x.files||[])];const b=$('#bsleer');if(b)b.disabled=!sfiles.length;return}
   if(x.id==='dfile'){dpend=x.files&&x.files[0]||null;const b=$('#bsub');if(b)b.disabled=!dpend;return}
+  if(x.dataset.trh!==undefined||x.dataset.trf!==undefined){const ds=UI.dF,r=C.rutas.find(z=>z.id===x.dataset.rr);if(!r)return;const m=month(mkey(ds)),o=m.ov[ds]=m.ov[ds]||{},q=o[r.id]=o[r.id]||{};
+    const base=Array.isArray(q.tramos)?q.tramos:(r.tramos||[]);q.tramos=base.map(z=>Object.assign({},z));const i=+(x.dataset.trh??x.dataset.trf);if(q.tramos[i]){if(x.dataset.trh!==undefined)q.tramos[i].hasta=x.value;else q.tramos[i].frec=Math.max(1,+x.value||1)}
+    q.tramos.sort((a,b)=>String(a.hasta).localeCompare(String(b.hasta)));mark(mkey(ds));render();return}
   if(x.dataset.ov){const ds=UI.dF,m=month(mkey(ds)),o=m.ov[ds]=m.ov[ds]||{},r=o[x.dataset.rr]=o[x.dataset.rr]||{};r[x.dataset.ov]=x.dataset.ov==='frec'?Math.max(1,+x.value||1):x.value;mark(mkey(ds));render();return}
   if(x.id==='pfile'){const f=x.files&&x.files[0];pend=f||null;if(pendURL)URL.revokeObjectURL(pendURL);pendURL=f?URL.createObjectURL(f):'';$('#pprev').innerHTML=f?`<img src="${pendURL}" alt="Comprobante" style="max-width:100%;max-height:260px;border-radius:8px">`:'';const b=$('#bleer');if(b)b.disabled=!f;return}
   if(x.dataset.pf==='u'){const u=C.unidades.find(z=>z.id===x.value),mi=$('#mb [data-pf=monto]');if(u&&mi&&!pend)mi.value=cuotaU(u);return}

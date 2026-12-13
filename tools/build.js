@@ -18,6 +18,7 @@ h = h.split('Claude está leyendo').join('Leyendo').split('Claude lee la matríc
 // capa propia antes del código de la app
 const cfg = JSON.parse(fs.readFileSync(path.join(root, 'app.config.json'), 'utf8'));
 const conf = `<script>window.MF_CONFIG=${JSON.stringify({ url: cfg.supabaseUrl, anon: cfg.supabaseAnonKey, repo: cfg.githubRepo, version: pkg.version })};</script>`;
+h = h.replace(/<meta name="viewport" content="([^"]*)">/, (m, c) => `<meta name="viewport" content="${c.includes('viewport-fit') ? c : c + ', viewport-fit=cover'}">`);
 const i = h.indexOf('<script>');
 h = h.slice(0, i) + `<meta name="theme-color" content="#164aa6">\n<script src="lib/supabase.js"></script>\n${conf}\n<script src="shim.js"></script>\n` + h.slice(i);
 fs.writeFileSync(path.join(root, 'www/index.html'), h);

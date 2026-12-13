@@ -2,6 +2,18 @@
   "appId": "ec.transjulio25.miflota",
   "appName": "MiFlota",
   "webDir": "www",
-  "android": { "allowMixedContent": false },
-  "server": { "androidScheme": "https" }
+  "android": {
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "backgroundColor": "#0f357a",
+      "style": "DARK"
+    }
+  }
 }

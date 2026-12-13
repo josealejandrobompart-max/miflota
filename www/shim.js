@@ -10,6 +10,8 @@
     realtime: { params: { eventsPerSecond: 5 } }
   });
   window.MF = { sb, rol: null, email: null };
+  if (NATIVE && PL.StatusBar) { try { PL.StatusBar.setOverlaysWebView({ overlay: false }); PL.StatusBar.setBackgroundColor({ color: '#0f357a' }); PL.StatusBar.setStyle({ style: 'DARK' }); } catch (e) { } }
+  if (NATIVE) { const st = document.createElement('style'); st.textContent = '.top{padding-top:env(safe-area-inset-top)}#mf-login{padding-top:calc(20px + env(safe-area-inset-top))}main{padding-bottom:calc(48px + env(safe-area-inset-bottom))}'; document.head.appendChild(st); }
 
   /* ---------- estilos de las pantallas propias ---------- */
   const css = document.createElement('style');
