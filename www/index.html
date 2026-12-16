@@ -120,7 +120,7 @@ table.l{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-
 <div id="modal"><div class="card"><h3 id="mt"></h3><div id="mb"></div><div class="bar" id="mf"></div></div></div>
 <meta name="theme-color" content="#164aa6">
 <script src="lib/supabase.js"></script>
-<script>window.MF_CONFIG={"url":"https://dxpshlngjndpxkuekzqz.supabase.co","anon":"sb_publishable_hJCAOvPzZ_HtGWs7hdzR3w_i4_Y_pNP","repo":"josealejandrobompart-max/miflota","version":"1.0.5"};</script>
+<script>window.MF_CONFIG={"url":"https://dxpshlngjndpxkuekzqz.supabase.co","anon":"sb_publishable_hJCAOvPzZ_HtGWs7hdzR3w_i4_Y_pNP","repo":"josealejandrobompart-max/miflota","version":"1.0.6"};</script>
 <script src="shim.js"></script>
 <script>
 {
@@ -297,7 +297,24 @@ function previa(){
   const fxt=fx.length?`<br>${fx.length} unidad(es) fija(s) no entran al ciclo: ${C.rutas.map(r=>{const k=fx.filter(u=>allowed(u)[0]===r.id);return k.length?`${esc(r.nombre)}: ${k.map(u=>esc(u.disco)).join(', ')}`:''}).filter(Boolean).join(' · ')}.`:'';
   return(aj?`Ciclo ajustado de ${L} días para las ${n} unidades que rotan, con el orden de tu patrón: <span style="color:var(--mut)">${pat.map(v=>esc(rm[v]?.corto||v)).join(' ')}</span><br>Las que rotan cubren cada día: `:`Ciclo de ${L} días. Con ${n} unidades que rotan, cada día habrá aprox.: `)+Object.keys(c).map(v=>`<b>${esc(nm(v))} ${Math.round(n*c[v]/L*10)/10}</b>`).join(' · ')+fxt;
 }
+const estadoEn=(u,ds)=>u.cambio&&u.cambio.fecha&&ds>=u.cambio.fecha?u.cambio.estado:u.estado;
 function generar(FS){
+  if(C.unidades.some(u=>u.cambio&&u.cambio.fecha)){const L=FS||fechas(),bak=C.unidades.map(u=>u.estado);
+    for(const d of L){const ds=iso(d);C.unidades.forEach(u=>u.estado=estadoEn(u,ds));try{generar0([d])}finally{C.unidades.forEach((u,i)=>u.estado=bak[i])}}
+    C.planSig=firmaCfg();mark('config');return}
+  return generar0(FS)}
+function aplicarCambios(){const h=iso(new Date());let ch=false;C.unidades.forEach(u=>{if(u.cambio&&u.cambio.fecha<=h){u.estado=u.cambio.estado;delete u.cambio;ch=true}});if(ch){C.planSig=firmaCfg();mark('config')}}
+const NOMEST={activa:'Activa',dañada:'Dañada',inactiva:'Inactiva'};
+function cambioEstado(u,nuevo){const m0=add(new Date(),1),man=iso(m0),hoy=iso(new Date());
+  modal(`Disco ${esc(u.disco)}: pasa a ${NOMEST[nuevo]}`,`<p style="margin:0 0 10px">¿Desde qué día? El plan de trabajo se rehace desde esa fecha con esta unidad ${nuevo==='activa'?'dentro de su grupo':'fuera'}; los días anteriores no cambian.</p>
+   <label>Desde<input type=date id=cefe value="${man}" min="${hoy}"></label>
+   ${u.cambio?`<p style="font-size:13px;color:var(--mut)">Ya tenía programado: ${NOMEST[u.cambio.estado]} desde ${esc(u.cambio.fecha)}. Se reemplaza.</p>`:''}`,
+   `<button class="btn pri" data-m=cest data-id="${esc(u.id)}" data-e="${nuevo}">Aplicar</button><button class=btn data-m=close>Cancelar</button>`)}
+function confirmarCambio(u,nuevo,fe){const hoy=iso(new Date());if(!fe||fe<hoy)fe=hoy;
+  if(fe===hoy){u.estado=nuevo;delete u.cambio}else if(nuevo===u.estado)delete u.cambio;else u.cambio={estado:nuevo,fecha:fe};mark('config');
+  const fin=ultimoPlan();if(fin&&fin>=fe){const fs=[];for(let d=pd(fe);iso(d)<=fin&&fs.length<400;d=add(d,1))fs.push(d);generar(fs);C.planSig=firmaCfg();mark('config')}
+  return fin&&fin>=fe}
+function generar0(FS){
   C.planSig=firmaCfg();mark('config');
   if(C.ajustes.modo==='grupos'&&C.patron.length)return generarGrupos(FS);
   if(C.ajustes.modo==='patron'&&C.patron.length)return generarPatron(FS);
@@ -472,7 +489,7 @@ function vUni(){
   <div class=scroll style="max-height:74vh"><table class="g lst"><thead><tr><th class=u>Disco</th><th>Placa</th><th>Propietario</th><th>Conductor</th><th>Estado</th><th>Rutas <small>(toca para quitar o poner)</small></th>${gm?'<th>Grupo</th>':''}<th>Docs</th></tr></thead><tbody>
   ${us.map(u=>{const al=allowed(u),fxd=fixed(u),v=vencs(u),g=enGrupo(u);return`<tr class="${u.estado!=='activa'?'off':''}">
    <th class=u><span style="display:inline-flex;gap:8px;align-items:center"><b style="min-width:22px">${esc(u.disco)}</b><button class="btn sm" data-eu="${esc(u.id)}">Expediente</button></span></th><td>${esc(u.placa||'—')}</td><td class=tx title="${esc(u.propietario||'')}">${esc(u.propietario||'—')}</td><td class=tx title="${esc(u.conductor||'')}">${esc(u.conductor||'—')}</td>
-   <td><select data-f=estado data-id="${esc(u.id)}" class=mini>${opt(u.estado,[['activa','Activa'],['dañada','Dañada'],['inactiva','Inactiva']])}</select></td>
+   <td><select data-f=estado data-id="${esc(u.id)}" class=mini>${opt(u.estado,[['activa','Activa'],['dañada','Dañada'],['inactiva','Inactiva']])}</select>${u.cambio?`<br><small style="color:var(--g);font-weight:600">${NOMEST[u.cambio.estado]} desde ${esc(u.cambio.fecha.slice(8))}/${esc(u.cambio.fecha.slice(5,7))}</small>`:''}</td>
    <td><span class=rts>${C.rutas.map(r=>{const on=al.includes(r.id);return`<button class="rt ${on?'on':''}" data-rt="${esc(r.id)}" data-u="${esc(u.id)}" style="${on?`background:${esc(r.color)};color:${txtc(r.color)};border-color:${esc(r.color)}`:''}" aria-pressed="${on}">${esc(r.corto)}</button>`}).join('')}${fxd?'<small style="color:var(--mut)"> fija</small>':''}</span></td>
    ${gm?`<td>${fxd?'<small style="color:var(--mut)">—</small>':`<select data-ug="${esc(u.id)}" class=mini><option value="">Sin grupo</option>${C.grupos.map(x=>`<option value="${esc(x.id)}" ${g&&g.id===x.id?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>`}</td>`:''}
    <td>${(u.docs||[]).length||'—'}${v.length?` <b style="color:${v.some(x=>x.l===2)?'var(--coral)':'#b07d00'}">●</b>`:''}</td>
@@ -1307,8 +1324,10 @@ function origenDe(r,u,i,n,ds){const O=origenes(r),Rg=reglasDe(r),pos=i+1;
 const reglaFija=()=>false;
 /* primeras salidas: un punto con horario propio lleva su propia secuencia; los demás siguen la secuencia de la ruta */
 function primeras(r0,ds){const x=turnos(r0,ds),O=origenes(r0),n=x.n,base=x.T.filter(t=>!t.ex),cnt=O.map(()=>0);
+  /* la hora de cada punto sigue a la primera salida del día: si un punto es el único, sale a esa hora; si hay varios, se corren lo mismo que se movió la primera salida de la ruta ese día. Si ese día se cambió la frecuencia, manda esa */
+  const ov=ovDe(ds,r0.id)||{},sh=toMin(x.c.inicio)-toMin(r0.inicio||x.c.inicio),solo=O.filter(o=>o.inicio).length<=1;
   return x.ord.map((u,i)=>{const k=origenDe(r0,u,i,n,ds),o=O[k]||O[0],propio=!!o.inicio;let m;
-    if(propio){m=toMin(o.inicio)+cnt[k]*Math.max(1,+(o.frec||x.c.frec)||10);cnt[k]++}else m=(base.find(t=>t.u===u)||{}).m;
+    if(propio){const m0=solo?toMin(x.c.inicio):toMin(o.inicio)+sh,fr=ov.frec!=null?x.f:(+o.frec||x.f);m=m0+cnt[k]*Math.max(1,fr||10);cnt[k]++}else m=(base.find(t=>t.u===u)||{}).m;
     return{u,i,k,o,propio,m,h:m==null?'':toHM(m)}})}
 /* los puntos con horario propio van en bloques aparte; los demás, en un solo bloque por hora */
 function bloquesPrimeras(r,ds){const L=primeras(r,ds).filter(z=>z.h),O=origenes(r),bl=[];
@@ -1428,7 +1447,7 @@ async function xlsxTabla(){let EJ;try{EJ=await loadExcel()}catch(e){return}const
   const buf=await wb.xlsx.writeBuffer();await bajar(`tabla-asignacion-${iso(days[0].d)}.xlsx`,new Blob([buf]))}
 
 /* ---------- plan desactualizado ---------- */
-function firmaCfg(){return JSON.stringify([C.ajustes.modo,C.ajustes.dias,C.ajustes.exceso,C.ajustes.descRuta,C.ajustes.descCada,C.ajustes.descMax,C.patron,C.grupos.map(g=>[g.id,g.unidades,g.pos,g.fecha]),C.unidades.map(u=>[u.id,u.estado,u.rutas||[]]),C.rutas.map(r=>[r.id,r.porDia,r.max])])}
+function firmaCfg(){return JSON.stringify([C.ajustes.modo,C.ajustes.dias,C.ajustes.exceso,C.ajustes.descRuta,C.ajustes.descCada,C.ajustes.descMax,C.patron,C.grupos.map(g=>[g.id,g.unidades,g.pos,g.fecha]),C.unidades.map(u=>[u.id,u.estado,u.rutas||[],u.cambio||0]),C.rutas.map(r=>[r.id,r.porDia,r.max])])}
 function ultimoPlan(){let m='';for(const k of Object.keys(P))for(const s of Object.keys(P[k].asig||{}))if(Object.keys(P[k].asig[s]).length&&s>m)m=s;return m}
 function avisoDesact(){const h=iso(new Date()),fin=ultimoPlan();if(!C.planSig&&fin){C.planSig=firmaCfg();mark('config');return''}if(!C.planSig||C.planSig===firmaCfg()||!fin||fin<h)return'';
   return`<div class=warn style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px"><b>Cambiaste grupos, unidades o rutas.</b> El plan ya creado (hasta el ${fin}) todavía no lo refleja. Al actualizar se rehace desde la fecha elegida; los días anteriores no se tocan.</span><button class="btn sm pri" data-a=act1>Actualizar desde mañana</button><button class="btn sm" data-a=act0>Desde hoy</button></div>`}
@@ -1457,7 +1476,7 @@ function simCalc(){const out=$('#simout');if(!out)return;const rs=C.rutas,ids=si
    ${simVer>=0&&simRes[simVer]?`<h3 style="margin:16px 0 8px">Tabla de puestos · ${simVer?'+'+simRes[simVer].ids.map(nm).join(' +'):'como está hoy'}</h3>${simRes[simVer].tabla}`:''}`}
 
 /* ---------- render y eventos ---------- */
-function render(){
+function render(){aplicarCambios();
   const v=view();
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v));
   const sk=v===render.v?[...$('#main').querySelectorAll('.scroll,.turns')].map(e=>[e.scrollLeft,e.scrollTop]):[],wy=scrollY;render.v=v;
@@ -1487,9 +1506,11 @@ document.addEventListener('click',async e=>{
   if(t.matches('td.pc')){UI.wk=pd(t.dataset.pw);regModal(t.dataset.pu);return}
   const a=t.dataset.a,m=t.dataset.m;
   if(m==='close'){closeModal();return}
-  if(m==='gu'){const u=C.unidades.find(x=>x.id===t.dataset.id);if(u){document.querySelectorAll('#mb [data-uf]').forEach(i=>u[i.dataset.uf]=i.value.trim());
+  if(m==='cest'){const u=C.unidades.find(x=>x.id===t.dataset.id);if(u){const fe=$('#cefe').value,ok=confirmarCambio(u,t.dataset.e,fe);closeModal();render();
+    modal('Listo',`<p>Disco <b>${esc(u.disco)}</b>: ${NOMEST[t.dataset.e]} desde el <b>${esc(fe<iso(new Date())?iso(new Date()):fe)}</b>.${ok?' El plan de trabajo ya se rehízo desde esa fecha.':' Cuando generes el plan de esas fechas ya la toma en cuenta.'}</p>`,'<button class=btn data-m=close>Listo</button>')}return}
+  if(m==='gu'){const u=C.unidades.find(x=>x.id===t.dataset.id);if(u){const e0=u.estado;document.querySelectorAll('#mb [data-uf]').forEach(i=>u[i.dataset.uf]=i.value.trim());const e1=u.estado;u.estado=e0;
     const sel=[...document.querySelectorAll('#mb [data-ur]')].filter(i=>i.checked).map(i=>i.dataset.ur);
-    if(!sel.length){t.textContent='Marca al menos una ruta';return}u.rutas=sel.length===C.rutas.length?[]:sel;mark('config')}closeModal();render();return}
+    if(!sel.length){t.textContent='Marca al menos una ruta';return}u.rutas=sel.length===C.rutas.length?[]:sel;mark('config');if(e1!==e0){closeModal();render();cambioEstado(u,e1);return}}closeModal();render();return}
   if(t.dataset.eu){closeMenu();editarU(t.dataset.eu);return}
   if(t.dataset.scd){scDetalle(UI.dF,t.dataset.scd);return}
   if(m==='gp'){guardarPago(t);return}
@@ -1620,7 +1641,7 @@ document.addEventListener('change',e=>{
   if(x.id==='df'){UI.dF=x.value||iso(new Date());render();return}
   if(x.dataset.t!==undefined){const ds=UI.dF,rr=x.dataset.rr,m=month(mkey(ds)),h=m.hechos[ds]=m.hechos[ds]||{},arr=h[rr]=h[rr]||[],i=+x.dataset.t;
     if(x.checked){if(!arr.includes(i))arr.push(i)}else h[rr]=arr.filter(k=>k!==i);mark(mkey(ds));const sc=$('.turns')?.scrollTop;render();if($('.turns'))$('.turns').scrollTop=sc;return}
-  if(x.dataset.f){const u=C.unidades.find(u=>u.id===x.dataset.id);if(u){u[x.dataset.f]=x.value.trim();mark('config');figs()}return}
+  if(x.dataset.f){const u=C.unidades.find(u=>u.id===x.dataset.id);if(u){if(x.dataset.f==='estado'){const nv=x.value;x.value=u.estado;cambioEstado(u,nv);return}u[x.dataset.f]=x.value.trim();mark('config');figs()}return}
   if(x.dataset.rf){const r=C.rutas.find(r=>r.id===x.dataset.id);if(r){r[x.dataset.rf]=x.type==='number'?+x.value:x.value;mark('config');if(x.type==='color'&&x.closest('.rgrid'))x.closest('.card').style.borderTopColor=x.value;figs()}return}
   if(x.dataset.ug!==undefined){const id=x.dataset.ug;C.grupos.forEach(g=>g.unidades=g.unidades.filter(z=>z!==id));if(x.value)C.grupos.find(g=>g.id===x.value)?.unidades.push(id);mark('config');render();return}
   if(x.dataset.pn!==undefined||x.dataset.pm!==undefined){const r=C.rutas.find(z=>z.id===x.dataset.id);if(r){const P_=pts(r).map(p=>Object.assign({},p));if(x.dataset.pn!==undefined)P_[+x.dataset.pn].nombre=x.value.trim();else P_[+x.dataset.pm].min=Math.max(0,+x.value||0);r.puntos=P_;mark('config');if(x.dataset.pm!==undefined)render()}return}
