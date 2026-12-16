@@ -5,8 +5,20 @@
   const CFG = window.MF_CONFIG || {};
   const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const PL = (window.Capacitor && window.Capacitor.Plugins) || {};
+  /* la sesión se guarda en el almacenamiento permanente del equipo (teléfono: Preferences; computadora: archivo en la carpeta de la app),
+     no solo en el navegador interno, que Android o Windows pueden limpiar */
+  const LSb = { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) };
+  const PERM = NATIVE && PL.Preferences ? {
+    getItem: async k => { const v = (await PL.Preferences.get({ key: k })).value; return v != null ? v : LSb.getItem(k); },
+    setItem: async (k, v) => { LSb.setItem(k, v); await PL.Preferences.set({ key: k, value: v }); },
+    removeItem: async k => { LSb.removeItem(k); await PL.Preferences.remove({ key: k }); }
+  } : window.mfDesktop && window.mfDesktop.store ? {
+    getItem: async k => { const v = await window.mfDesktop.store.get(k); return v != null ? v : LSb.getItem(k); },
+    setItem: async (k, v) => { LSb.setItem(k, v); await window.mfDesktop.store.set(k, v); },
+    removeItem: async k => { LSb.removeItem(k); await window.mfDesktop.store.remove(k); }
+  } : LSb;
   const sb = window.supabase.createClient(CFG.url, CFG.anon, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'mf-auth' },
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'mf-auth', storage: PERM },
     realtime: { params: { eventsPerSecond: 5 } }
   });
   window.MF = { sb, rol: null, email: null };
@@ -42,7 +54,7 @@
     const reg = modo === 'registro';
     el.innerHTML = `<form class=bx><h1>MiFlota</h1><p>${reg ? 'Crea tu cuenta. El administrador debe aprobarla.' : 'Ingresa con tu usuario.'}</p>
       ${reg ? '<label>Nombre<input name=n autocomplete=name required></label>' : ''}
-      <label>Correo<input name=e type=email autocomplete=username required></label>
+      <label>Correo<input name=e type=email autocomplete=username required value="${(localStorage.getItem('mf-email') || '').replace(/"/g, '')}"></label>
       <label>Contraseña<input name=p type=password autocomplete=${reg ? 'new-password' : 'current-password'} minlength=6 required></label>
       <div class=err>${msg || ''}</div>
       <button type=submit>${reg ? 'Crear cuenta' : 'Entrar'}</button>
@@ -63,6 +75,7 @@
           const { error } = await sb.auth.signInWithPassword({ email: e, password: p });
           if (error) throw error;
         }
+        localStorage.setItem('mf-email', e);
         await tras();
       } catch (x) { er.textContent = traducir(x); }
     };
@@ -292,7 +305,9 @@
   /* ---------- arranque ---------- */
   document.addEventListener('DOMContentLoaded', async () => {
     const s = (await sb.auth.getSession()).data.session;
-    if (s) tras(); else if (!navigator.onLine && localStorage.getItem('tj25-despacho')) falla(new Error('local')); else pantallaLogin();
+    /* si hay sesión guardada pero no se pudo renovar (sin internet o señal débil), se entra con lo guardado en vez de pedir la clave otra vez */
+    const guardada = await PERM.getItem('mf-auth');
+    if (s) tras(); else if (guardada && localStorage.getItem('tj25-despacho')) falla(new Error('local')); else if (!navigator.onLine && localStorage.getItem('tj25-despacho')) falla(new Error('local')); else pantallaLogin();
     setTimeout(revisarVersion, 4000);
   });
   window.addEventListener('online', () => { const st = document.getElementById('st'); if (st && /local|conexión/i.test(st.textContent)) location.reload(); });

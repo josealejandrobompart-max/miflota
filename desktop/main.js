@@ -69,6 +69,14 @@ const LECTOR = (desde, hasta) => `(async () => {
   } catch (e) { errores.push('km'); }
   return { ok: true, rows, kms, errores };
 })()`;
+/* almacén permanente de la sesión de MiFlota (archivo en la carpeta de datos de la app) */
+const fs = require('fs');
+const archivoStore = () => path.join(app.getPath('userData'), 'miflota-sesion.json');
+function leerStore() { try { return JSON.parse(fs.readFileSync(archivoStore(), 'utf8')); } catch (e) { return {}; } }
+function escribirStore(o) { try { fs.writeFileSync(archivoStore(), JSON.stringify(o)); } catch (e) { } }
+ipcMain.handle('store:get', (_e, k) => { const v = leerStore()[k]; return v == null ? null : v; });
+ipcMain.handle('store:set', (_e, k, v) => { const o = leerStore(); o[k] = v; escribirStore(o); return true; });
+ipcMain.handle('store:del', (_e, k) => { const o = leerStore(); delete o[k]; escribirStore(o); return true; });
 ipcMain.handle('sicof:sync', async (_e, desde, hasta) => {
   if (!/^\d{4}-\d\d-\d\d$/.test(desde) || !/^\d{4}-\d\d-\d\d$/.test(hasta)) return { ok: false, error: 'Fechas no válidas' };
   try {
