@@ -388,9 +388,15 @@ function frecRutaEd(r){const td=UI.ft&&UI.ft[r.id]||'lv';
    <span class=seg style="margin-bottom:8px">${TIPOS_DIA.map(([k,t])=>`<button class="${td===k?'on':''}" data-ftab="${k}" data-rr="${esc(r.id)}">${t}</button>`).join('')}</span>
    <p style="margin:0 0 6px;font-size:12px;color:var(--mut)">El descanso se calcula con ${esc(r.porDia||'—')} unidades (las requeridas de la ruta). Cada día, en Despacho, se recalcula con las unidades reales.</p>
    ${franjasEd(franjasRuta(r,td),'r',r,td,r.frec,+r.porDia||0)}</div>`}
+/* las unidades en reserva cubren a las que no pueden salir ese día (sin pago u otra baja): entran a la ruta que quedó corta */
+function suplentes(ds){
+  const m={},used=new Set(),res=C.unidades.filter(u=>A(ds,u.id)==='R'&&u.estado==='activa'&&habil(u,ds)).sort(byDisco);
+  for(const r of C.rutas){let k=(+r.porDia||0)-C.unidades.filter(u=>A(ds,u.id)===r.id&&habil(u,ds)).length;m[r.id]=[];
+    for(const u of res){if(k<=0)break;if(used.has(u.id)||!allowed(u).includes(r.id))continue;m[r.id].push(u);used.add(u.id);k--}}
+  return m}
 function turnos(r0,ds){
   const r=cfgD(r0,ds);
-  const us=C.unidades.filter(u=>A(ds,u.id)===r.id&&habil(u,ds)).sort(byDisco),n=us.length,dn=dnum(pd(ds));
+  const us=[...C.unidades.filter(u=>A(ds,u.id)===r.id&&habil(u,ds)).sort(byDisco),...(suplentes(ds)[r.id]||[])],n=us.length,dn=dnum(pd(ds));
   const ord=ordenPuestos(r0,ds,us)||us.map((_,i)=>us[(i+dn)%n]),a=toMin(r.inicio),b=toMin(r.fin),f0=Math.max(1,+r.frec||10),v=+r.vuelta||0,man=(ovDe(ds,r0.id)||{}).frec!=null,T=[];
   /* frecuencia automática: si con las unidades del día no alcanza para la vuelta, se amplía sola (salvo que ese día se haya puesto a mano) */
   const minF=v&&n?Math.ceil(v/n):0,ajusta=r0.frecAuto!==false;
@@ -457,7 +463,7 @@ function textoDia(){
       t+=bloquesPrimeras(r,ds).map(bl=>{let prev=null;return bl.map(z=>{const e=exs.find(q=>q.u===z.u);
         if(e){prev=z.k;return`${z.u.disco}   ${hCorta(e.h)} ${U(e.ex.nombre)} Y ${hCorta(z.h)}${e.ex.luego?' '+U(e.ex.luego):''}`}
         const lab=z.k!==prev&&z.o.nombre?'  '+U(z.o.nombre):'';prev=z.k;return`${z.u.disco}   ${hCorta(z.h)}${lab}`}).join('\n')}).join('\n\n')+'\n'}}
-  const lib=g=>C.unidades.filter(u=>A(ds,u.id)===g).sort(byDisco).map(u=>u.disco);
+  const S_=new Set(Object.values(suplentes(ds)).flat().map(u=>u.id)),lib=g=>C.unidades.filter(u=>A(ds,u.id)===g&&!S_.has(u.id)).sort(byDisco).map(u=>u.disco);
   if(lib('R').length)t+=`\n*RESERVA:* ${lib('R').join(', ')}\n`;
   if(lib('D').length)t+=`*DESCANSO:* ${lib('D').join(', ')}\n`;
   if(nb.length)t+=`*NO SALEN (sin pago):* ${nb.map(u=>u.disco).join(', ')}\n`;
@@ -1407,7 +1413,7 @@ function ordenPuestos(r,ds,us){
 }
 const ORD=n=>(['1er','2do','3er','4to','5to','6to','7mo','8vo','9no','10mo','11mo','12mo','13ro','14to','15to','16to','17mo','18vo','19no','20mo'][n-1]||n+'°');
 function datosTabla(){const fs=fechas(),rs=[...C.rutas].sort((a,b)=>(+b.porDia||0)-(+a.porDia||0));
-  const days=fs.map(d=>{const ds=iso(d),cols={};rs.forEach(r=>{cols[r.id]=turnos(r,ds).ord.map(u=>u.disco)});return{d,ds,cols,desc:C.unidades.filter(u=>A(ds,u.id)==='D').sort(byDisco).map(u=>u.disco),res:C.unidades.filter(u=>A(ds,u.id)==='R').sort(byDisco).map(u=>u.disco),sp:C.unidades.filter(u=>(rid(A(ds,u.id))||A(ds,u.id)==='S')&&!habil(u,ds)).sort(byDisco).map(u=>u.disco)}});
+  const days=fs.map(d=>{const ds=iso(d),cols={};rs.forEach(r=>{cols[r.id]=turnos(r,ds).ord.map(u=>u.disco)});return{d,ds,cols,desc:C.unidades.filter(u=>A(ds,u.id)==='D').sort(byDisco).map(u=>u.disco),res:(()=>{const S=new Set(Object.values(suplentes(ds)).flat().map(u=>u.id));return C.unidades.filter(u=>A(ds,u.id)==='R'&&!S.has(u.id)).sort(byDisco).map(u=>u.disco)})(),sup:Object.values(suplentes(ds)).flat().map(u=>u.disco),sp:C.unidades.filter(u=>(rid(A(ds,u.id))||A(ds,u.id)==='S')&&!habil(u,ds)).sort(byDisco).map(u=>u.disco)}});
   const max=Math.max(1,...days.flatMap(x=>rs.map(r=>x.cols[r.id].length)));return{fs,rs,days,max}}
 const DLARGO=['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO'];
 const tituloTabla=()=>{const f=fechas(),a=f[0],b=f[f.length-1];return`TABLA DE ASIGNACIÓN DE RUTA DEL ${pad(a.getDate())} ${MES[a.getMonth()].slice(0,3).toUpperCase()} AL ${pad(b.getDate())} ${MES[b.getMonth()].slice(0,3).toUpperCase()}`};
@@ -1417,6 +1423,8 @@ function vTabla(){const{rs,days,max}=datosTabla();
    <tr><th class=u>Puesto</th>${days.map(()=>rs.map(r=>`<th style="background:${esc(tint(r.color))};color:#0f1a2e">${esc(r.corto)}</th>`).join('')).join('')}</tr></thead><tbody>
    ${[...Array(max)].map((_,i)=>`<tr><th class=u>${ORD(i+1)}</th>${days.map(x=>rs.map(r=>{const v=x.cols[r.id][i];return`<td class="${v?'':'vac'}">${v?esc(v):''}</td>`}).join('')).join('')}</tr>`).join('')}
    <tr><th class=u style="font-size:12px">Descansan</th>${days.map(x=>`<td colspan="${rs.length}" style="font-size:12px;color:var(--mut)">${x.desc.join(', ')||'—'}</td>`).join('')}</tr>
+   ${days.some(x=>x.res.length)?`<tr><th class=u style="font-size:12px">Reserva</th>${days.map(x=>`<td colspan="${rs.length}" style="font-size:12px;color:var(--mut)">${x.res.join(', ')||'—'}</td>`).join('')}</tr>`:''}
+   ${days.some(x=>x.sup.length)?`<tr><th class=u style="font-size:12px">Cubren (de reserva)</th>${days.map(x=>`<td colspan="${rs.length}" style="font-size:12px;color:var(--g)">${x.sup.join(', ')||'—'}</td>`).join('')}</tr>`:''}
    ${days.some(x=>x.sp.length)?`<tr><th class=u style="font-size:12px">Sin pago</th>${days.map(x=>`<td colspan="${rs.length}" style="font-size:12px;color:var(--coral)">${x.sp.join(', ')}</td>`).join('')}</tr>`:''}</tbody></table></div>
    <p style="font-size:13px;color:var(--mut);margin:8px 0 0">El puesto es el orden de salida. En Ruta 4 sale primero el grupo que viene de Ruta 3, las fijas se intercalan cada tantos puestos y dentro de cada grupo el orden se mantiene todo el ciclo y al empezar el siguiente todas suben un puesto (la primera pasa al final). Si una descansa, las demás mantienen su orden.</p>`}
 async function pngTabla(){const{rs,days,max}=datosTabla();const cw=54,ch=28,lw=70,W=lw+days.length*rs.length*cw+24,top=92,H=top+ch*(max+2)+40,sc=2,cv=document.createElement('canvas');cv.width=W*sc;cv.height=H*sc;
