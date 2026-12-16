@@ -244,7 +244,8 @@ function vPlan(){
   ${resv>=1?`<div class=note style="background:var(--soft);color:var(--ink)"><span>En este periodo hay en promedio <b>${resv}</b> unidades en reserva por día. <a href="#rutas">Ver recomendaciones de capacidad</a></span></div>`:''}
   ${avisoDesact()}
   ${UI.pv==='tabla'?vTabla():`<div class=scroll><table class="g ${yr?'yr':''}"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>
-  <div class=legend>${C.rutas.map(r=>`<span><i style="background:${esc(r.color)}"></i>${esc(r.nombre)} · máx. ${+r.max||0} días/sem por unidad</span>`).join('')}<span><b>D</b> = descanso programado (día libre) · <b>res</b> = reserva: trabaja ese día pero sin cupo en ruta; queda lista para cubrir una unidad que falle</span><span><i style="box-shadow:inset 0 0 0 2px var(--coral)"></i>excede máximo semanal</span>${npHay?'<span><b style="color:var(--coral)">$</b> = no pagó la cuota de la semana anterior: ese día no se despacha</span>':''}<span style="color:var(--coral)">7/8 = faltan unidades ese día</span></div>`}`;
+  <div class=legend>${C.rutas.map(r=>`<span><i style="background:${esc(r.color)}"></i>${esc(r.nombre)} · máx. ${+r.max||0} días/sem por unidad</span>`).join('')}<span><b>D</b> = descanso programado (día libre) · <b>res</b> = reserva: trabaja ese día pero sin cupo en ruta; queda lista para cubrir una unidad que falle</span><span><i style="box-shadow:inset 0 0 0 2px var(--coral)"></i>excede máximo semanal</span>${npHay?'<span><b style="color:var(--coral)">$</b> = no pagó la cuota de la semana anterior: ese día no se despacha</span>':''}<span style="color:var(--coral)">7/8 = faltan unidades ese día</span></div>`}
+  ${UI.per==='semana'?vCambios():''}`;
 }
 function txtc(h){const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return'#fff';const n=parseInt(m[1],16),l=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255));return l>150?'#10201c':'#fff'}
 function vacio(){return`<div class="card empty"><h3>Empecemos con la flota</h3><p>Indica cuántos discos tiene habilitados la compañía. Luego marca cuáles están activos en <b>Unidades</b>.</p>
@@ -299,17 +300,32 @@ function generar(FS){
     for(const d of L){const ds=iso(d);C.unidades.forEach(u=>u.estado=estadoEn(u,ds));try{generar0([d])}finally{C.unidades.forEach((u,i)=>u.estado=bak[i])}}
     C.planSig=firmaCfg();mark('config');return}
   return generar0(FS)}
-function aplicarCambios(){const h=iso(new Date());let ch=false;C.unidades.forEach(u=>{if(u.cambio&&u.cambio.fecha<=h){u.estado=u.cambio.estado;delete u.cambio;ch=true}});if(ch){C.planSig=firmaCfg();mark('config')}}
+/* historial de bajas: cada vez que una unidad sale (dañada/inactiva) o vuelve, queda el rango de fechas; así los días pasados conservan quién trabajó */
+function registrarBaja(u,nuevo,fe){u.bajas=Array.isArray(u.bajas)?u.bajas:[];const ab=u.bajas.find(b=>!b.hasta);
+  if(nuevo==='activa'){if(ab)ab.hasta=fe}else if(!ab)u.bajas.push({desde:fe,estado:nuevo});else ab.estado=nuevo}
+const fueraEn=(u,ds)=>{if(u.cambio&&u.cambio.fecha&&ds>=u.cambio.fecha)return u.cambio.estado!=='activa';
+  return(u.bajas||[]).some(b=>ds>=b.desde&&(!b.hasta||ds<b.hasta))};
+function aplicarCambios(){const h=iso(new Date());let ch=false;C.unidades.forEach(u=>{if(u.cambio&&u.cambio.fecha<=h){registrarBaja(u,u.cambio.estado,u.cambio.fecha);u.estado=u.cambio.estado;delete u.cambio;ch=true}});if(ch){C.planSig=firmaCfg();mark('config')}
+  /* plan previsto: hasta el domingo anterior el previsto sigue al plan; desde el lunes de esa semana queda fijo y los cambios se comparan contra él */
+  const hoy=iso(new Date());for(const k of Object.keys(P)){const m=P[k];if(!m.asig)continue;m.prev=m.prev||{};let mk=false;
+    for(const ds of Object.keys(m.asig)){if(ds<hoy&&m.prev[ds])continue;const a=m.asig[ds]||{};if(!Object.keys(a).length)continue;
+      if(!cerrada(ds)||!m.prev[ds]){if(cerrada(ds)&&ds<hoy)continue;const js=JSON.stringify(a);if(JSON.stringify(m.prev[ds]||{})!==js){m.prev[ds]=JSON.parse(js);mk=true}}}
+    if(mk)mark(k)}}
 const NOMEST={activa:'Activa',dañada:'Dañada',inactiva:'Inactiva'};
 function cambioEstado(u,nuevo){const m0=add(new Date(),1),man=iso(m0),hoy=iso(new Date());
-  modal(`Disco ${esc(u.disco)}: pasa a ${NOMEST[nuevo]}`,`<p style="margin:0 0 10px">¿Desde qué día? El plan de trabajo se rehace desde esa fecha con esta unidad ${nuevo==='activa'?'dentro de su grupo':'fuera'}; los días anteriores no cambian.</p>
-   <label>Desde<input type=date id=cefe value="${man}" min="${hoy}"></label>
+  modal(`Disco ${esc(u.disco)}: pasa a ${NOMEST[nuevo]}`,`<p style="margin:0 0 10px">¿Desde qué día? Si es en la semana ya publicada, esa semana no se reordena: ${nuevo==='activa'?'la unidad queda de reserva para cubrir':'la cubren reserva o descanso'} y el plan se rehace desde el lunes siguiente. Si es más adelante, se rehace desde esa fecha.</p>
+   <label>Desde<input type=date id=cefe value="${nuevo==='activa'?man:hoy}" min="${hoy}"></label>
    ${u.cambio?`<p style="font-size:13px;color:var(--mut)">Ya tenía programado: ${NOMEST[u.cambio.estado]} desde ${esc(u.cambio.fecha)}. Se reemplaza.</p>`:''}`,
    `<button class="btn pri" data-m=cest data-id="${esc(u.id)}" data-e="${nuevo}">Aplicar</button><button class=btn data-m=close>Cancelar</button>`)}
-function confirmarCambio(u,nuevo,fe){const hoy=iso(new Date());if(!fe||fe<hoy)fe=hoy;
-  if(fe===hoy){u.estado=nuevo;delete u.cambio}else if(nuevo===u.estado)delete u.cambio;else u.cambio={estado:nuevo,fecha:fe};mark('config');
-  const fin=ultimoPlan();if(fin&&fin>=fe){const fs=[];for(let d=pd(fe);iso(d)<=fin&&fs.length<400;d=add(d,1))fs.push(d);generar(fs);C.planSig=firmaCfg();mark('config')}
-  return fin&&fin>=fe}
+function confirmarCambio(u,nuevo,fe,sub){const hoy=iso(new Date());if(!fe||fe<hoy)fe=hoy;
+  if(fe===hoy){if(nuevo!==u.estado)registrarBaja(u,nuevo,fe);u.estado=nuevo;delete u.cambio}else if(nuevo===u.estado)delete u.cambio;else u.cambio={estado:nuevo,fecha:fe};mark('config');
+  /* hoy no se reordena a nadie: si sale una unidad, la cubre una de reserva o de descanso; el plan se rehace desde mañana */
+  if(fe===hoy&&sub){const m=month(mkey(hoy));m.reemp=m.reemp||{};(m.reemp[hoy]=m.reemp[hoy]||{})[u.id]=sub;mark(mkey(hoy))}
+  /* la semana ya publicada (desde su lunes) no se rehace: las bajas las cubren reserva y descanso, y una unidad que vuelve queda de reserva hasta el domingo. El plan se rehace desde el lunes siguiente */
+  let d0=fe===hoy?iso(add(pd(hoy),1)):fe;
+  if(cerrada(d0)){const lun=iso(add(mon(pd(d0)),7));if(nuevo==='activa')for(let d=pd(d0);iso(d)<lun;d=add(d,1)){const ds=iso(d),m=P[mkey(ds)];if(m&&m.asig&&m.asig[ds]&&!rid(m.asig[ds][u.id])){m.asig[ds][u.id]='R';mark(mkey(ds))}}d0=lun}
+  const fin=ultimoPlan();if(fin&&fin>=d0){const fs=[];for(let d=pd(d0);iso(d)<=fin&&fs.length<400;d=add(d,1))fs.push(d);generar(fs);C.planSig=firmaCfg();mark('config')}
+  return fin&&fin>=d0}
 function generar0(FS){
   C.planSig=firmaCfg();mark('config');
   if(C.ajustes.modo==='grupos'&&C.patron.length)return generarGrupos(FS);
@@ -389,14 +405,39 @@ function frecRutaEd(r){const td=UI.ft&&UI.ft[r.id]||'lv';
    <p style="margin:0 0 6px;font-size:12px;color:var(--mut)">El descanso se calcula con ${esc(r.porDia||'—')} unidades (las requeridas de la ruta). Cada día, en Despacho, se recalcula con las unidades reales.</p>
    ${franjasEd(franjasRuta(r,td),'r',r,td,r.frec,+r.porDia||0)}</div>`}
 /* las unidades en reserva cubren a las que no pueden salir ese día (sin pago u otra baja): entran a la ruta que quedó corta */
+const salePlan=(u,ds)=>habil(u,ds)&&!fueraEn(u,ds);
 function suplentes(ds){
-  const m={},used=new Set(),res=C.unidades.filter(u=>A(ds,u.id)==='R'&&u.estado==='activa'&&habil(u,ds)).sort(byDisco);
-  for(const r of C.rutas){let k=(+r.porDia||0)-C.unidades.filter(u=>A(ds,u.id)===r.id&&habil(u,ds)).length;m[r.id]=[];
-    for(const u of res){if(k<=0)break;if(used.has(u.id)||!allowed(u).includes(r.id))continue;m[r.id].push(u);used.add(u.id);k--}}
+  const m={},used=new Set(),ok=u=>!fueraEn(u,ds)&&habil(u,ds)&&(u.estado==='activa'||(u.cambio&&ds<u.cambio.fecha));
+  const d0=pd(ds),wk=u=>{let n=0;for(let j=1;j<=wd(d0);j++)if(rid(A(iso(add(d0,-j)),u.id)))n++;return n};
+  const man=Object.values((P[mkey(ds)]?.reemp||{})[ds]||{}).map(id=>C.unidades.find(u=>u.id===id)).filter(u=>u&&ok(u)&&!rid(A(ds,u.id)));
+  const res=C.unidades.filter(u=>A(ds,u.id)==='R'&&ok(u)).sort(byDisco),des=C.unidades.filter(u=>A(ds,u.id)==='D'&&ok(u)).sort((a,b)=>wk(a)-wk(b)||byDisco(a,b));
+  const cand=[...man,...res.filter(u=>!man.includes(u)),...des.filter(u=>!man.includes(u))];
+  for(const r of C.rutas){let k=(+r.porDia||0)-C.unidades.filter(u=>A(ds,u.id)===r.id&&salePlan(u,ds)).length;m[r.id]=[];
+    for(const u of cand){if(k<=0)break;if(used.has(u.id)||!allowed(u).includes(r.id))continue;m[r.id].push(u);used.add(u.id);k--}}
   return m}
+/* cambios del día frente al plan previsto: quién salió (y por qué) y quién entró */
+function cambiosDia(ds){const m=P[mkey(ds)];const pv=m&&m.prev&&m.prev[ds];if(!pv)return null;const S=suplentes(ds),out=[];
+  for(const r of C.rutas){const real=[...C.unidades.filter(u=>A(ds,u.id)===r.id&&salePlan(u,ds)),...(S[r.id]||[])],rs=new Set(real.map(u=>u.id));
+    const plan=C.unidades.filter(u=>pv[u.id]===r.id),ps=new Set(plan.map(u=>u.id));
+    const sal=plan.filter(u=>!rs.has(u.id)).sort(byDisco).map(u=>({u,mot:fueraEn(u,ds)?((u.bajas||[]).find(b=>ds>=b.desde&&(!b.hasta||ds<b.hasta))||u.cambio||{estado:u.estado}).estado==='inactiva'?'Inactiva':'Dañada':!habil(u,ds)?'Sin pago':rid(A(ds,u.id))?'Pasó a '+(rmap()[A(ds,u.id)]?.corto||''):A(ds,u.id)==='D'?'Pasó a descanso':'Cambio en el plan'}));
+    const ent=real.filter(u=>!ps.has(u.id)).sort(byDisco).map(u=>({u,de:pv[u.id]==='D'?'Descanso':pv[u.id]==='R'?'Reserva':rid(pv[u.id])?(rmap()[pv[u.id]]?.corto||'otra ruta'):'Recién activada'}));
+    const n=Math.max(sal.length,ent.length);for(let i=0;i<n;i++)out.push({r,s:sal[i],e:ent[i]})}
+  return out}
+function vCambios(){const fs=fechas().map(iso),rows=[];let sinPrev=0;
+  for(const ds of fs){const c=cambiosDia(ds);if(c==null){if(P[mkey(ds)]?.asig?.[ds])sinPrev++;continue}c.forEach(x=>rows.push({ds,...x}))}
+  return`<div class=card style="margin-top:14px"><h3>Cambios al plan previsto</h3><p style="margin:-4px 0 10px;font-size:13px;color:var(--mut)">El plan previsto de cada semana queda fijo desde el lunes. Aquí queda registrado quién no salió (dañada, sin pago o cambio) y qué unidad la reemplazó.</p>
+   ${rows.length?`<div class=scroll style="max-height:none"><table class=l style="font-size:14px"><thead><tr><th>Día</th><th>Ruta</th><th>No salió</th><th>Motivo</th><th>Entró</th><th>Venía de</th></tr></thead><tbody>${rows.map(x=>{const d=pd(x.ds);return`<tr><td>${DIAS[wd(d)]} ${d.getDate()}</td><td>${chipR(x.r)}</td><td><b>${x.s?esc(x.s.u.disco):'—'}</b></td><td style="${x.s&&x.s.mot!=='Cambio en el plan'?'color:var(--coral)':''}">${x.s?esc(x.s.mot):'—'}</td><td><b>${x.e?esc(x.e.u.disco):'<span style="color:var(--coral)">nadie: faltó unidad</span>'}</b></td><td>${x.e?esc(x.e.de):''}</td></tr>`}).join('')}</tbody></table></div>`:`<p style="margin:0;color:var(--mut)">${sinPrev?'Esta semana empezó antes de que existiera el plan previsto; desde la próxima queda el registro.':'Sin cambios: todo salió según lo previsto.'}</p>`}</div>`}
+/* reportar una unidad dañada en un paso */
+function danModal(){const hoy=iso(new Date()),ds=UI.dF||hoy,act=C.unidades.filter(u=>u.estado==='activa').sort(byDisco),tr=u=>rid(A(hoy,u.id));
+  const libres=C.unidades.filter(u=>u.estado==='activa'&&['R','D'].includes(A(hoy,u.id))).sort(byDisco);
+  modal('Reportar unidad dañada',`<label>Disco<select id=dnu>${[...act.filter(tr),...act.filter(u=>!tr(u))].map(u=>`<option value="${esc(u.id)}">${esc(u.disco)}${tr(u)?' · hoy en '+esc(rmap()[A(hoy,u.id)]?.corto||''):''}</option>`).join('')}</select></label>
+   <label>Desde<input type=date id=dnf value="${hoy}" min="${hoy}"></label>
+   <label>La reemplaza hoy<select id=dns><option value="">Automático (reserva y luego la que menos trabajó esta semana)</option>${libres.map(u=>`<option value="${esc(u.id)}">${esc(u.disco)} · ${A(hoy,u.id)==='R'?'reserva':'descanso'}</option>`).join('')}</select></label>
+   <p style="font-size:13px;color:var(--mut);margin:8px 0 0">El plan de la semana no se mueve: mientras no vuelva, la cubre una de reserva o de descanso. Desde el lunes siguiente el plan se arma sin ella hasta que la marques activa otra vez. El cambio queda registrado en Plan de trabajo → Cambios al plan previsto.</p>`,
+   `<button class="btn pri" data-m=dan>Guardar</button><button class=btn data-m=close>Cancelar</button>`)}
 function turnos(r0,ds){
   const r=cfgD(r0,ds);
-  const us=[...C.unidades.filter(u=>A(ds,u.id)===r.id&&habil(u,ds)).sort(byDisco),...(suplentes(ds)[r.id]||[])],n=us.length,dn=dnum(pd(ds));
+  const us=[...C.unidades.filter(u=>A(ds,u.id)===r.id&&salePlan(u,ds)).sort(byDisco),...(suplentes(ds)[r.id]||[])],n=us.length,dn=dnum(pd(ds));
   const ord=ordenPuestos(r0,ds,us)||us.map((_,i)=>us[(i+dn)%n]),a=toMin(r.inicio),b=toMin(r.fin),f0=Math.max(1,+r.frec||10),v=+r.vuelta||0,man=(ovDe(ds,r0.id)||{}).frec!=null,T=[];
   /* frecuencia automática: si con las unidades del día no alcanza para la vuelta, se amplía sola (salvo que ese día se haya puesto a mano) */
   const minF=v&&n?Math.ceil(v/n):0,ajusta=r0.frecAuto!==false;
@@ -429,12 +470,12 @@ function vDesp(){
       <p style="margin:0 0 10px;font-size:13px;color:var(--mut)">${esc(u.propietario||'')}${u.propietario?' · ':''}${T.length} salidas · primera ${T[0]?.h||'—'} · última ${T[T.length-1]?.h||'—'}${(()=>{const x=scU(ds,u);return x?`<br><b style="color:var(--g)">SICOF: ${x.vueltas} vueltas</b>${x.minCaidos?` · <b style="color:var(--coral)">${x.minCaidos} min caídos · ${money(scMulta(x))}</b>`:''}`:''})()}</p>
       <div class=chips>${T.map(t=>{const ok=isDone(ds,r.id,t.i);return`<label class=chip style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;${ok?'opacity:.5;text-decoration:line-through':''}"><input type=checkbox data-t="${t.i}" data-rr="${esc(r.id)}" ${ok?'checked':''} style="width:16px;height:16px;min-height:0;accent-color:var(--g)">${t.h}</label>`}).join('')}</div>${waBtns(u,r,T,ds)}</div>`).join('')||'<p>No hay unidades en ruta este día.</p>'}</div>`;
   }else{
-    const otros=g=>C.unidades.filter(u=>A(ds,u.id)===g).sort(byDisco).map(u=>`<span class=chip>${esc(u.disco)}</span>`).join('')||'<span style="color:var(--mut)">—</span>';
+    const S_=new Set(Object.values(suplentes(ds)).flat().map(u=>u.id)),otros=g=>C.unidades.filter(u=>A(ds,u.id)===g&&!S_.has(u.id)&&!fueraEn(u,ds)).sort(byDisco).map(u=>`<span class=chip>${esc(u.disco)}</span>`).join('')||'<span style="color:var(--mut)">—</span>';
     cuerpo=`${X.map(([r,x])=>tarjetaMarcada(r,x,ds)).join('')||'<div class=card><p style="margin:0">No hay unidades en ruta este día.</p></div>'}
      <div><div class=card><h3>Resto de la flota hoy</h3>${C.rutas.filter(x=>!sel.includes(x)).map(x=>`<p style="margin:6px 0 4px;font-size:14px;font-weight:600">${esc(x.nombre)}</p><div class=chips>${otros(x.id)}</div>`).join('')}
      <p style="margin:10px 0 4px;font-size:14px;font-weight:600">Reserva</p><div class=chips>${otros('R')}</div><p style="margin:10px 0 4px;font-size:14px;font-weight:600">Descanso</p><div class=chips>${otros('D')}</div></div></div>`;
   }
-  return`<div class=bar><h2>Despacho del día</h2><input type=date id=df value="${ds}" style="width:auto"><button class=btn data-a=wad>Copiar 1er despacho</button><button class="btn pri" data-a=wam>1er despacho ${(()=>{const m=add(new Date(),1);return DIASL[m.getDay()].slice(0,3).toLowerCase()+' '+pad(m.getDate())+'/'+pad(m.getMonth()+1)})()}</button><button class=btn data-a=sicof>Cargar SICOF</button>${window.mfDesktop&&window.mfDesktop.sicofSync?'<button class=btn data-a=sicsync>Sincronizar SICOF</button>':''}</div>
+  return`<div class=bar><h2>Despacho del día</h2><input type=date id=df value="${ds}" style="width:auto"><button class=btn data-a=wad>Copiar 1er despacho</button><button class="btn pri" data-a=wam>1er despacho ${(()=>{const m=add(new Date(),1);return DIASL[m.getDay()].slice(0,3).toLowerCase()+' '+pad(m.getDate())+'/'+pad(m.getMonth()+1)})()}</button><button class=btn data-a=dan>Unidad dañada</button><button class=btn data-a=sicof>Cargar SICOF</button>${window.mfDesktop&&window.mfDesktop.sicofSync?'<button class=btn data-a=sicsync>Sincronizar SICOF</button>':''}</div>
   <div class=bar><span class=seg><button class="${todas?'on':''}" data-r="*">Todas</button>${C.rutas.map(x=>`<button class="${x.id===UI.dR?'on':''}" data-r="${esc(x.id)}">${esc(x.nombre)}</button>`).join('')}</span>
    <span class=seg><button class="${UI.dV!=='unidad'?'on':''}" data-a=vhora>Por hora</button><button class="${UI.dV==='unidad'?'on':''}" data-a=vuni>Por unidad</button></span></div>
   ${(()=>{const b=C.unidades.filter(u=>(rid(A(ds,u.id))||A(ds,u.id)==='S')&&!habil(u,ds)).sort(byDisco);return b.length?`<div class=warn><b>No despachan por falta de pago (${b.length}):</b> ${b.map(u=>'Disco '+esc(u.disco)).join(', ')}. Registra el pago en <a href="#admin">Administración</a> para habilitarlas.${cerrada(ds)?` <button class="btn sm" data-a=rehacer style="margin-top:6px">Reorganizar hasta el domingo solo con las que pagaron</button>`:''}</div>`:''})()}
@@ -1510,6 +1551,8 @@ document.addEventListener('click',async e=>{
   if(t.matches('td.pc')){UI.wk=pd(t.dataset.pw);regModal(t.dataset.pu);return}
   const a=t.dataset.a,m=t.dataset.m;
   if(m==='close'){closeModal();return}
+  if(m==='dan'){const u=C.unidades.find(x=>x.id===$('#dnu').value);if(u){const fe=$('#dnf').value||iso(new Date()),sub=$('#dns').value;confirmarCambio(u,'dañada',fe,fe===iso(new Date())?sub:'');closeModal();render();
+    modal('Listo',`<p>Disco <b>${esc(u.disco)}</b> dañada desde el <b>${esc(fe)}</b>.${fe===iso(new Date())?(()=>{const S=Object.values(suplentes(fe)).flat();return S.length?` Hoy la cubre: <b>${S.map(x=>esc(x.disco)).join(', ')}</b>.`:' Hoy no hay unidad libre para cubrirla.'})():''} Cuando vuelva, márcala Activa en Unidades.</p>`,'<button class=btn data-m=close>Listo</button>')}return}
   if(m==='cest'){const u=C.unidades.find(x=>x.id===t.dataset.id);if(u){const fe=$('#cefe').value,ok=confirmarCambio(u,t.dataset.e,fe);closeModal();render();
     modal('Listo',`<p>Disco <b>${esc(u.disco)}</b>: ${NOMEST[t.dataset.e]} desde el <b>${esc(fe<iso(new Date())?iso(new Date()):fe)}</b>.${ok?' El plan de trabajo ya se rehízo desde esa fecha.':' Cuando generes el plan de esas fechas ya la toma en cuenta.'}</p>`,'<button class=btn data-m=close>Listo</button>')}return}
   if(m==='gu'){const u=C.unidades.find(x=>x.id===t.dataset.id);if(u){const e0=u.estado;document.querySelectorAll('#mb [data-uf]').forEach(i=>u[i.dataset.uf]=i.value.trim());const e1=u.estado;u.estado=e0;
@@ -1631,6 +1674,7 @@ document.addEventListener('click',async e=>{
   else if(a==='xpay')xlsxPagos();
   else if(a==='rehacer'){const d0=pd(UI.dF),fs=[];for(let i=wd(d0);i<7;i++)fs.push(add(d0,i-wd(d0)));generar(fs);render()}
   else if(a==='wapend')pendModal();
+  else if(a==='dan')danModal();
   else if(a==='ppag')pngPagos();
   else if(a==='vhora'||a==='vuni'){UI.dV=a==='vuni'?'unidad':'hora';render()}
   else if(a==='mcuo'||a==='mpat'||a==='mgru'){C.ajustes.modo=a==='mpat'?'patron':a==='mgru'?'grupos':'cuotas';if(a==='mgru'&&!C.patron.length){const r4=C.rutas.find(r=>r.corto==='R4')||C.rutas[0],r3=C.rutas.find(r=>r.corto==='R3')||C.rutas[1]||r4;if(r4)C.patron=[r3.id,r4.id,r4.id]}if(a==='mpat'&&!C.patron.length){const r4=C.rutas.find(r=>r.corto==='R4')||C.rutas[0],r3=C.rutas.find(r=>r.corto==='R3')||C.rutas[1]||r4;if(r4)C.patron=[r4.id,r4.id,r3.id,'D']}mark('config');render()}
