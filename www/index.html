@@ -120,7 +120,7 @@ table.l{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-
 <div id="modal"><div class="card"><h3 id="mt"></h3><div id="mb"></div><div class="bar" id="mf"></div></div></div>
 <meta name="theme-color" content="#164aa6">
 <script src="lib/supabase.js"></script>
-<script>window.MF_CONFIG={"url":"https://dxpshlngjndpxkuekzqz.supabase.co","anon":"sb_publishable_hJCAOvPzZ_HtGWs7hdzR3w_i4_Y_pNP","repo":"josealejandrobompart-max/miflota","version":"1.0.9"};</script>
+<script>window.MF_CONFIG={"url":"https://dxpshlngjndpxkuekzqz.supabase.co","anon":"sb_publishable_hJCAOvPzZ_HtGWs7hdzR3w_i4_Y_pNP","repo":"josealejandrobompart-max/miflota","version":"1.1.0"};</script>
 <script src="shim.js"></script>
 <script>
 {
@@ -244,9 +244,10 @@ function vPlan(){
    <button class="btn sm" data-a=prev aria-label="Anterior">‹</button><button class="btn sm" data-a=hoy>Hoy</button><button class="btn sm" data-a=next aria-label="Siguiente">›</button>
    <span class=seg><button class="${UI.per==='semana'?'on':''}" data-a=sem>Semana</button><button class="${UI.per==='mes'?'on':''}" data-a=mes>Mes</button><button class="${yr?'on':''}" data-a=anio>Año</button></span>
    <span class=seg><button class="${UI.pv!=='tabla'?'on':''}" data-a=pvg>Cuadrícula</button><button class="${UI.pv==='tabla'?'on':''}" data-a=pvt>Tabla de puestos</button></span>
-   <button class="btn pri" data-a=gen>Generar rotación</button><button class=btn data-a=sim>Simular ingresos</button><button class=btn data-a=inc>Incorporar nuevas</button><button class=btn data-a=wa>Texto WhatsApp</button><button class=btn data-a=desc>Descargar</button><button class="btn dan" data-a=clr>Vaciar</button></div>
+   <button class="btn pri" data-a=gen>Generar rotación</button><button class=btn data-a=sim>Simular ingresos</button><button class=btn data-a=inc>Incorporar nuevas</button><button class=btn data-a=pubimp>Importar plan publicado</button><button class=btn data-a=wa>Texto WhatsApp</button><button class=btn data-a=desc>Descargar</button><button class="btn dan" data-a=clr>Vaciar</button></div>
   ${resv>=1?`<div class=note style="background:var(--soft);color:var(--ink)"><span>En este periodo hay en promedio <b>${resv}</b> unidades en reserva por día. <a href="#rutas">Ver recomendaciones de capacidad</a></span></div>`:''}
   ${avisoDesact()}
+  ${(()=>{const f=fechas().map(iso),n=f.filter(pubDe).length;return n?`<div class=note><span><b>Plan publicado</b> (${n} de ${f.length} días): es el plan que se compartió. El orden no cambia; si una unidad no sale, la que la reemplaza toma su puesto y queda registrado abajo en Cambios al plan previsto.</span><button class="btn sm" data-a=despub>Quitar publicado</button></div>`:''})()}
   ${UI.pv==='tabla'?vTabla():`<div class=scroll><table class="g ${yr?'yr':''}"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>
   <div class=legend>${C.rutas.map(r=>`<span><i style="background:${esc(r.color)}"></i>${esc(r.nombre)} · máx. ${+r.max||0} días/sem por unidad</span>`).join('')}<span><b>D</b> = descanso programado (día libre) · <b>res</b> = reserva: trabaja ese día pero sin cupo en ruta; queda lista para cubrir una unidad que falle</span><span><i style="box-shadow:inset 0 0 0 2px var(--coral)"></i>excede máximo semanal</span>${npHay?'<span><b style="color:var(--coral)">$</b> = no pagó la cuota de la semana anterior: ese día no se despacha</span>':''}<span style="color:var(--coral)">7/8 = faltan unidades ese día</span></div>`}
   ${UI.per==='semana'?vCambios():''}`;
@@ -300,6 +301,7 @@ function previa(){
 }
 const estadoEn=(u,ds)=>u.cambio&&u.cambio.fecha&&ds>=u.cambio.fecha?u.cambio.estado:u.estado;
 function generar(FS){
+  FS=(FS||fechas()).filter(d=>!pubDe(iso(d)));if(!FS.length)return;
   if(C.unidades.some(u=>u.cambio&&u.cambio.fecha)){const L=FS||fechas(),bak=C.unidades.map(u=>u.estado);
     for(const d of L){const ds=iso(d);C.unidades.forEach(u=>u.estado=estadoEn(u,ds));try{generar0([d])}finally{C.unidades.forEach((u,i)=>u.estado=bak[i])}}
     C.planSig=firmaCfg();mark('config');return}
@@ -410,6 +412,20 @@ function frecRutaEd(r){const td=UI.ft&&UI.ft[r.id]||'lv';
    ${franjasEd(franjasRuta(r,td),'r',r,td,r.frec,+r.porDia||0)}</div>`}
 /* las unidades en reserva cubren a las que no pueden salir ese día (sin pago u otra baja): entran a la ruta que quedó corta */
 const salePlan=(u,ds)=>habil(u,ds)&&!fueraEn(u,ds);
+/* plan publicado: el orden exacto que se compartió (imagen de la semana). Si una unidad no sale, la reemplazante toma su mismo puesto */
+const pubDe=ds=>(P[mkey(ds)]?.pub||{})[ds];
+function ordenPub(r0,ds,us){const pb=pubDe(ds);if(!pb||!pb[r0.id])return null;const sup=[...(suplentes(ds)[r0.id]||[])],ok=new Set(us.map(u=>u.id)),ord=[],put=new Set();
+  for(const id of pb[r0.id]){const u=C.unidades.find(x=>x.id===id);if(u&&ok.has(u.id)&&!sup.includes(u)){ord.push(u);put.add(u.id)}else if(sup.length){const s=sup.shift();ord.push(s);put.add(s.id)}}
+  us.forEach(u=>{if(!put.has(u.id))ord.push(u)});return ord}
+function publicar(fs){let n=0;for(const d of fs){const ds=iso(d),m=P[mkey(ds)];if(!m||!m.asig||!m.asig[ds])continue;const pb={};
+    for(const r of C.rutas){const us=C.unidades.filter(u=>A(ds,u.id)===r.id).sort(byDisco);if(!us.length)continue;pb[r.id]=(ordenPub(r,ds,us)||ordenPuestos(r,ds,us)||us).map(u=>u.id)}
+    m.pub=m.pub||{};m.pub[ds]=pb;m.prev=m.prev||{};m.prev[ds]=JSON.parse(JSON.stringify(m.asig[ds]));mark(mkey(ds));n++}return n}
+function importarPub(txt){const o=JSON.parse(txt),byC={},byD={};C.rutas.forEach(r=>{byC[String(r.corto).toUpperCase()]=r.id;byC[r.id.toUpperCase()]=r.id});C.unidades.forEach(u=>byD[String(+u.disco)]=u.id);let n=0;
+  for(const[ds,rt]of Object.entries(o)){if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))continue;const m=month(mkey(ds)),day={},pb={};
+    for(const[k,lst]of Object.entries(rt)){const rid_=byC[k.toUpperCase()];if(!rid_)throw new Error('Ruta desconocida: '+k);pb[rid_]=lst.map(x=>{const id=byD[String(+x)];if(!id)throw new Error('Disco desconocido: '+x);day[id]=rid_;return id})}
+    C.unidades.forEach(u=>{if(!day[u.id]&&(u.estado==='activa'||m.asig[ds]?.[u.id]))day[u.id]='D'});
+    m.asig[ds]=day;m.pub=m.pub||{};m.pub[ds]=pb;m.prev=m.prev||{};m.prev[ds]=JSON.parse(JSON.stringify(day));mark(mkey(ds));n++}
+  return n}
 function suplentes(ds){
   const m={},used=new Set(),ok=u=>!fueraEn(u,ds)&&habil(u,ds)&&(u.estado==='activa'||(u.cambio&&ds<u.cambio.fecha));
   const d0=pd(ds),wk=u=>{let n=0;for(let j=1;j<=wd(d0);j++)if(rid(A(iso(add(d0,-j)),u.id)))n++;return n};
@@ -442,7 +458,7 @@ function danModal(){const hoy=iso(new Date()),ds=UI.dF||hoy,act=C.unidades.filte
 function turnos(r0,ds){
   const r=cfgD(r0,ds);
   const us=[...C.unidades.filter(u=>A(ds,u.id)===r.id&&salePlan(u,ds)).sort(byDisco),...(suplentes(ds)[r.id]||[])],n=us.length,dn=dnum(pd(ds));
-  const ord=ordenPuestos(r0,ds,us)||us.map((_,i)=>us[(i+dn)%n]),a=toMin(r.inicio),b=toMin(r.fin),f0=Math.max(1,+r.frec||10),v=+r.vuelta||0,man=(ovDe(ds,r0.id)||{}).frec!=null,T=[];
+  const ord=ordenPub(r0,ds,us)||ordenPuestos(r0,ds,us)||us.map((_,i)=>us[(i+dn)%n]),a=toMin(r.inicio),b=toMin(r.fin),f0=Math.max(1,+r.frec||10),v=+r.vuelta||0,man=(ovDe(ds,r0.id)||{}).frec!=null,T=[];
   /* frecuencia automática: si con las unidades del día no alcanza para la vuelta, se amplía sola (salvo que ese día se haya puesto a mano) */
   const minF=v&&n?Math.ceil(v/n):0,ajusta=r0.frecAuto!==false;
   const tr=franjasDe(r0,ds).map(z=>({d:toMin(z.desde),h:toMin(z.hasta),f:+z.frec,f0:+z.frec,tipo:z.tipo})).filter(z=>z.h>z.d&&z.f>0).sort((p,q)=>p.d-q.d);
@@ -1458,7 +1474,7 @@ function ordenPuestos(r,ds,us){
 }
 const ORD=n=>(['1er','2do','3er','4to','5to','6to','7mo','8vo','9no','10mo','11mo','12mo','13ro','14to','15to','16to','17mo','18vo','19no','20mo'][n-1]||n+'°');
 function datosTabla(){const fs=fechas(),rs=[...C.rutas].sort((a,b)=>(+b.porDia||0)-(+a.porDia||0));
-  const days=fs.map(d=>{const ds=iso(d),cols={};rs.forEach(r=>{cols[r.id]=turnos(r,ds).ord.map(u=>u.disco)});return{d,ds,cols,desc:C.unidades.filter(u=>A(ds,u.id)==='D').sort(byDisco).map(u=>u.disco),res:(()=>{const S=new Set(Object.values(suplentes(ds)).flat().map(u=>u.id));return C.unidades.filter(u=>A(ds,u.id)==='R'&&!S.has(u.id)).sort(byDisco).map(u=>u.disco)})(),sup:Object.values(suplentes(ds)).flat().map(u=>u.disco),sp:C.unidades.filter(u=>(rid(A(ds,u.id))||A(ds,u.id)==='S')&&!habil(u,ds)).sort(byDisco).map(u=>u.disco)}});
+  const days=fs.map(d=>{const ds=iso(d),cols={};rs.forEach(r=>{cols[r.id]=turnos(r,ds).ord.map(u=>u.disco)});return{d,ds,cols,desc:(()=>{const S=new Set(Object.values(suplentes(ds)).flat().map(u=>u.id));return C.unidades.filter(u=>A(ds,u.id)==='D'&&!S.has(u.id)&&!fueraEn(u,ds)).sort(byDisco).map(u=>u.disco)})(),res:(()=>{const S=new Set(Object.values(suplentes(ds)).flat().map(u=>u.id));return C.unidades.filter(u=>A(ds,u.id)==='R'&&!S.has(u.id)).sort(byDisco).map(u=>u.disco)})(),sup:Object.values(suplentes(ds)).flat().map(u=>u.disco),sp:C.unidades.filter(u=>(rid(A(ds,u.id))||A(ds,u.id)==='S')&&!habil(u,ds)).sort(byDisco).map(u=>u.disco)}});
   const max=Math.max(1,...days.flatMap(x=>rs.map(r=>x.cols[r.id].length)));return{fs,rs,days,max}}
 const DLARGO=['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO'];
 const tituloTabla=()=>{const f=fechas(),a=f[0],b=f[f.length-1];return`TABLA DE ASIGNACIÓN DE RUTA DEL ${pad(a.getDate())} ${MES[a.getMonth()].slice(0,3).toUpperCase()} AL ${pad(b.getDate())} ${MES[b.getMonth()].slice(0,3).toUpperCase()}`};
@@ -1469,10 +1485,10 @@ function vTabla(){const{rs,days,max}=datosTabla();
    ${[...Array(max)].map((_,i)=>`<tr><th class=u>${ORD(i+1)}</th>${days.map(x=>rs.map(r=>{const v=x.cols[r.id][i];return`<td class="${v?'':'vac'}">${v?esc(v):''}</td>`}).join('')).join('')}</tr>`).join('')}
    <tr><th class=u style="font-size:12px">Descansan</th>${days.map(x=>`<td colspan="${rs.length}" style="font-size:12px;color:var(--mut)">${x.desc.join(', ')||'—'}</td>`).join('')}</tr>
    ${days.some(x=>x.res.length)?`<tr><th class=u style="font-size:12px">Reserva</th>${days.map(x=>`<td colspan="${rs.length}" style="font-size:12px;color:var(--mut)">${x.res.join(', ')||'—'}</td>`).join('')}</tr>`:''}
-   ${days.some(x=>x.sup.length)?`<tr><th class=u style="font-size:12px">Cubren (de reserva)</th>${days.map(x=>`<td colspan="${rs.length}" style="font-size:12px;color:var(--g)">${x.sup.join(', ')||'—'}</td>`).join('')}</tr>`:''}
+   ${days.some(x=>x.sup.length)?`<tr><th class=u style="font-size:12px">Cubren</th>${days.map(x=>`<td colspan="${rs.length}" style="font-size:12px;color:var(--g)">${x.sup.join(', ')||'—'}</td>`).join('')}</tr>`:''}
    ${days.some(x=>x.sp.length)?`<tr><th class=u style="font-size:12px">Sin pago</th>${days.map(x=>`<td colspan="${rs.length}" style="font-size:12px;color:var(--coral)">${x.sp.join(', ')}</td>`).join('')}</tr>`:''}</tbody></table></div>
    <p style="font-size:13px;color:var(--mut);margin:8px 0 0">El puesto es el orden de salida. En Ruta 4 sale primero el grupo que viene de Ruta 3, las fijas se intercalan cada tantos puestos y dentro de cada grupo el orden se mantiene todo el ciclo y al empezar el siguiente todas suben un puesto (la primera pasa al final). Si una descansa, las demás mantienen su orden.</p>`}
-async function pngTabla(){const{rs,days,max}=datosTabla();const cw=54,ch=28,lw=70,W=lw+days.length*rs.length*cw+24,top=92,H=top+ch*(max+2)+40,sc=2,cv=document.createElement('canvas');cv.width=W*sc;cv.height=H*sc;
+async function pngTabla(){publicar(fechas());const{rs,days,max}=datosTabla();const cw=54,ch=28,lw=70,W=lw+days.length*rs.length*cw+24,top=92,H=top+ch*(max+2)+40,sc=2,cv=document.createElement('canvas');cv.width=W*sc;cv.height=H*sc;
   const g=cv.getContext('2d');g.scale(sc,sc);const F=(w,s)=>`${w} ${s}px Inter, Arial, sans-serif`;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textBaseline='middle';g.textAlign='center';
   g.fillStyle='#0f1a2e';g.font=F(800,17);g.fillText('COMPAÑÍA DE TRANSPORTE URBANO 25 DE JULIO S.A. TRANSJULIO 25',W/2,26);g.font=F(500,14);g.fillText(tituloTabla(),W/2,52);
   const box=(x,y,w,h,bg,t,col,f)=>{if(bg){g.fillStyle=bg;g.fillRect(x,y,w,h)}g.strokeStyle='#0f1a2e';g.lineWidth=.8;g.strokeRect(x+.5,y+.5,w,h);if(t!==''&&t!=null){g.fillStyle=col||'#0f1a2e';g.font=f||F(500,13);g.fillText(String(t),x+w/2,y+h/2+1)}};
@@ -1555,6 +1571,7 @@ document.addEventListener('click',async e=>{
   if(t.matches('td.pc')){UI.wk=pd(t.dataset.pw);regModal(t.dataset.pu);return}
   const a=t.dataset.a,m=t.dataset.m;
   if(m==='close'){closeModal();return}
+  if(m==='pubimp'){try{const n=importarPub($('#pubtx').value.trim());closeModal();render();modal('Plan importado',`<p>Se cargaron <b>${n}</b> días como plan publicado, con el orden exacto de salida.</p>`,'<button class=btn data-m=close>Listo</button>')}catch(e){$('#puberr').textContent='No se pudo leer: '+e.message}return}
   if(m==='dan'){const u=C.unidades.find(x=>x.id===$('#dnu').value);if(u){const fe=$('#dnf').value||iso(new Date()),sub=$('#dns').value;confirmarCambio(u,'dañada',fe,fe===iso(new Date())?sub:'');closeModal();render();
     modal('Listo',`<p>Disco <b>${esc(u.disco)}</b> dañada desde el <b>${esc(fe)}</b>.${fe===iso(new Date())?(()=>{const S=Object.values(suplentes(fe)).flat();return S.length?` Hoy la cubre: <b>${S.map(x=>esc(x.disco)).join(', ')}</b>.`:' Hoy no hay unidad libre para cubrirla.'})():''} Cuando vuelva, márcala Activa en Unidades.</p>`,'<button class=btn data-m=close>Listo</button>')}return}
   if(m==='cest'){const u=C.unidades.find(x=>x.id===t.dataset.id);if(u){const fe=$('#cefe').value,ok=confirmarCambio(u,t.dataset.e,fe);closeModal();render();
@@ -1679,6 +1696,8 @@ document.addEventListener('click',async e=>{
   else if(a==='rehacer'){const d0=pd(UI.dF),fs=[];for(let i=wd(d0);i<7;i++)fs.push(add(d0,i-wd(d0)));generar(fs);render()}
   else if(a==='wapend')pendModal();
   else if(a==='dan')danModal();
+  else if(a==='pubimp')modal('Importar plan publicado','<p style="margin:0 0 8px">Pega el plan tal como se compartió: por día, cada ruta con sus discos en orden de salida. Ejemplo: {"2026-12-14":{"R4":["15","49"],"R3":["04","03"]}}</p><textarea id=pubtx rows=10 style="width:100%;font-family:monospace;font-size:12px"></textarea><p id=puberr style="color:var(--coral);margin:6px 0 0"></p>','<button class="btn pri" data-m=pubimp>Importar</button><button class=btn data-m=close>Cancelar</button>');
+  else if(a==='despub'){const f=fechas().map(iso);f.forEach(ds=>{const m=P[mkey(ds)];if(m&&m.pub&&m.pub[ds]){delete m.pub[ds];mark(mkey(ds))}});render()}
   else if(a==='ppag')pngPagos();
   else if(a==='vhora'||a==='vuni'){UI.dV=a==='vuni'?'unidad':'hora';render()}
   else if(a==='mcuo'||a==='mpat'||a==='mgru'){C.ajustes.modo=a==='mpat'?'patron':a==='mgru'?'grupos':'cuotas';if(a==='mgru'&&!C.patron.length){const r4=C.rutas.find(r=>r.corto==='R4')||C.rutas[0],r3=C.rutas.find(r=>r.corto==='R3')||C.rutas[1]||r4;if(r4)C.patron=[r3.id,r4.id,r4.id]}if(a==='mpat'&&!C.patron.length){const r4=C.rutas.find(r=>r.corto==='R4')||C.rutas[0],r3=C.rutas.find(r=>r.corto==='R3')||C.rutas[1]||r4;if(r4)C.patron=[r4.id,r4.id,r3.id,'D']}mark('config');render()}
